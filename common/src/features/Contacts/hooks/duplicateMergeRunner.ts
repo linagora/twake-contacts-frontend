@@ -29,9 +29,12 @@ import {
 } from '../mergeContactsTypes'
 import {
   buildMergedContactPlan,
+  buildMergedContactPlanIntoDestination,
   contactValueKey,
   findDuplicateContactGroups,
-  MergeContactError
+  findDuplicatesOfContactInBook,
+  MergeContactError,
+  MergedContactPlan
 } from '../mergeContactsUtils'
 import { denormalizeContact } from '../transformer/ContactsTransformer'
 
@@ -115,7 +118,13 @@ const findGroupBook = (
 }
 
 async function fetchBookAudience(book: AddressBook): Promise<BookAudience> {
-  return toBookAudience(await fetchAddressBookDetails(book.userId, book.id))
+  // A delegated book's ACL may only show the current sharee's rights.
+  // Use the owner and the original book to read the full audience.
+  const owner = book.ownerId ?? book.userId
+  const bookId = book.ownerId ? book.sourceBookId : book.id
+  if (!owner || !bookId) throw new MergeContactError('audience')
+  const audience = toBookAudience(await fetchAddressBookDetails(owner, bookId))
+  return { ...audience, members: [...audience.members, owner] }
 }
 
 /**
@@ -147,6 +156,36 @@ async function fetchGroupAudiences(
   return new Map(audiences)
 }
 
+export async function findDestinationDuplicates(
+  userId: string,
+  sourceEntry: DuplicateContactEntry,
+  destinationBook: AddressBook
+): Promise<DuplicateContactGroup | null> {
+  const destinationEntries = await fetchAllBookContacts(
+    destinationBook.userId || userId,
+    destinationBook
+  )
+  return findDuplicatesOfContactInBook(sourceEntry, destinationEntries)
+}
+
+export async function canMergeIntoDestinationBook(
+  sourceBook: AddressBook,
+  destinationBook: AddressBook
+): Promise<boolean> {
+  try {
+    const [sourceAudience, destinationAudience] = await Promise.all([
+      fetchBookAudience(sourceBook),
+      fetchBookAudience(destinationBook)
+    ])
+    return isAudienceWithin(destinationAudience, sourceAudience)
+  } catch (err) {
+    if (err instanceof MergeContactError && err.reason === 'audience') {
+      return false
+    }
+    throw err
+  }
+}
+
 async function fetchEntrySnapshot(
   entry: DuplicateContactEntry,
   books: AddressBook[]
@@ -166,22 +205,29 @@ async function fetchEntrySnapshot(
  * (`passthroughProps`, `propertyParams`, `uidProperty`, `carriedGroups`,
  * `birthdayProp`), which can differ between the book listing and card GET.
  */
-function contactComparisonKey(contact: Contact): string {
+function contactComparisonKey(
+  contact: Contact,
+  ignoreListOrder = false
+): string {
+  // A read-back can reorder repeated properties according to vCard PREF.
+  const list = (values: unknown[] | undefined): unknown[] | undefined =>
+    ignoreListOrder ? (values ?? []).map(contactValueKey).sort() : values
+
   return contactValueKey({
     id: contact.id,
     displayName: contact.displayName,
     name: contact.name,
-    nicknames: contact.nicknames,
+    nicknames: list(contact.nicknames),
     birthday: contact.birthday,
-    emails: contact.emails,
-    phones: contact.phones,
-    addresses: contact.addresses,
-    socialProfiles: contact.socialProfiles,
-    urls: contact.urls,
+    emails: list(contact.emails),
+    phones: list(contact.phones),
+    addresses: list(contact.addresses),
+    socialProfiles: list(contact.socialProfiles),
+    urls: list(contact.urls),
     org: contact.org,
     title: contact.title,
     role: contact.role,
-    categories: contact.categories,
+    categories: list(contact.categories),
     note: contact.note
   })
 }
@@ -218,6 +264,20 @@ export interface ExecuteGroupMergeParams {
   refreshGroup: (entries: DuplicateContactEntry[]) => void
 }
 
+export interface ExecuteTransferMergeParams {
+  dispatch: AppDispatch
+  userId: string
+  mode: 'copy' | 'move'
+  sourceEntry: DuplicateContactEntry
+  group: DuplicateContactGroup
+  books: AddressBook[]
+  refreshGroup: (entries: DuplicateContactEntry[]) => void
+}
+
+export interface MergedTransferTarget extends MergedContactTarget {
+  contactName: string
+}
+
 async function readGroupSnapshots(
   group: DuplicateContactGroup,
   books: AddressBook[],
@@ -234,6 +294,17 @@ async function readGroupSnapshots(
     throw new MergeContactError('changed')
   }
   return snapshots
+}
+
+function requireUndismissedGroup(
+  snapshots: ContactSnapshot[],
+  refreshGroup: ExecuteGroupMergeParams['refreshGroup']
+): void {
+  // A dismissal may have been saved since the scan, including on another client.
+  if (dismissedDuplicatePairs(snapshots).size > 0) {
+    refreshGroup(snapshots)
+    throw new MergeContactError('changed')
+  }
 }
 
 async function saveContactDismissals(
@@ -285,13 +356,15 @@ export async function executeGroupDismissal({
 async function deleteMergedSources(
   dispatch: AppDispatch,
   userId: string,
+  books: AddressBook[],
   snapshots: ContactSnapshot[],
   toDelete: { addressBookId: string; contactId: string }[]
 ): Promise<void> {
   for (const item of toDelete) {
+    const itemBook = books.find(b => b.id === item.addressBookId)
     await dispatch(
       deleteContact({
-        userId,
+        userId: itemBook?.userId || userId,
         addressBookId: item.addressBookId,
         contactId: item.contactId,
         ignoreNotFound: true,
@@ -412,6 +485,78 @@ async function confirmCreatedMerge(
   return { addressBookId: target.addressBookId, contactId: target.contact.id }
 }
 
+async function applyMergePlan({
+  dispatch,
+  userId,
+  books,
+  snapshots,
+  plan
+}: {
+  dispatch: AppDispatch
+  userId: string
+  books: AddressBook[]
+  snapshots: ContactSnapshot[]
+  plan: MergedContactPlan
+}): Promise<MergedTransferTarget> {
+  const targetBook = books.find(b => b.id === plan.targetAddressBookId)
+  const targetUserId = targetBook?.userId || userId
+  await dispatch(
+    updateContact({
+      userId: targetUserId,
+      addressBookId: plan.targetAddressBookId,
+      contact: {
+        ...plan.updatedContact,
+        etag: findSnapshotEtag(
+          snapshots,
+          plan.targetAddressBookId,
+          plan.updatedContact.id
+        )
+      }
+    })
+  ).unwrap()
+
+  // A successful PUT can still be followed by a failed read-back in saveContact.
+  // Confirm the target before removing any of the source copies.
+  const savedTarget = await fetchEntrySnapshot(
+    {
+      addressBookId: plan.targetAddressBookId,
+      contact: plan.updatedContact
+    },
+    books
+  )
+  if (
+    !savedTarget ||
+    contactComparisonKey(savedTarget.contact, true) !==
+      contactComparisonKey(plan.updatedContact, true)
+  ) {
+    throw new MergeContactError('changed')
+  }
+
+  await deleteMergedSources(dispatch, userId, books, snapshots, plan.toDelete)
+
+  return {
+    addressBookId: plan.targetAddressBookId,
+    contactId: plan.updatedContact.id,
+    contactName: savedTarget.contact.displayName
+  }
+}
+
+async function runQueueWorker(
+  queue: DuplicateContactGroup[],
+  task: (group: DuplicateContactGroup) => Promise<void>,
+  failures: unknown[]
+): Promise<void> {
+  while (true) {
+    const nextGroup = queue.shift()
+    if (!nextGroup) return
+    try {
+      await task(nextGroup)
+    } catch (reason: unknown) {
+      failures.push(reason)
+    }
+  }
+}
+
 export async function executeGroupMerge(
   params: ExecuteGroupMergeParams,
   pendingMerges: PendingCreatedMerges
@@ -425,12 +570,7 @@ export async function executeGroupMerge(
   }
 
   const snapshots = await readGroupSnapshots(group, books, refreshGroup)
-  // A dismissal may have been saved since the scan, including on another client.
-  if (dismissedDuplicatePairs(snapshots).size > 0) {
-    refreshGroup(snapshots)
-    throw new MergeContactError('changed')
-  }
-
+  requireUndismissedGroup(snapshots, refreshGroup)
   const plan = buildMergedContactPlan(
     snapshots,
     await fetchGroupAudiences(snapshots, books)
@@ -457,56 +597,93 @@ export async function executeGroupMerge(
     return target
   }
 
-  await dispatch(
-    updateContact({
-      userId,
-      addressBookId: plan.targetAddressBookId,
-      contact: {
-        ...plan.updatedContact,
-        etag: findSnapshotEtag(
-          snapshots,
-          plan.targetAddressBookId,
-          plan.updatedContact.id
-        )
-      }
-    })
-  ).unwrap()
-
-  // A successful PUT can still be followed by a failed read-back in saveContact.
-  // Confirm the target before removing any of the source copies.
-  const savedTarget = await fetchEntrySnapshot(
-    {
-      addressBookId: plan.targetAddressBookId,
-      contact: plan.updatedContact
-    },
-    books
-  )
-  if (!savedTarget) throw new MergeContactError('changed')
-
-  await deleteMergedSources(dispatch, userId, snapshots, plan.toDelete)
-
+  const target = await applyMergePlan({
+    dispatch,
+    userId,
+    books,
+    snapshots,
+    plan
+  })
   return {
-    addressBookId: plan.targetAddressBookId,
-    contactId: plan.updatedContact.id
+    addressBookId: target.addressBookId,
+    contactId: target.contactId
   }
 }
 
-async function runQueueWorker(
-  queue: DuplicateContactGroup[],
-  task: (group: DuplicateContactGroup) => Promise<void>,
-  failures: unknown[]
+const isMatchingEntry = (
+  entry: ContactSnapshot,
+  target: DuplicateContactEntry
+): boolean =>
+  entry.addressBookId === target.addressBookId &&
+  entry.contact.id === target.contact.id
+
+function partitionTransferSnapshots(
+  snapshots: ContactSnapshot[],
+  sourceEntry: DuplicateContactEntry,
+  refreshGroup: ExecuteTransferMergeParams['refreshGroup']
+): { sourceSnapshot: ContactSnapshot; destinationSnapshots: ContactSnapshot[] } {
+  const sourceSnapshot = snapshots.find(entry =>
+    isMatchingEntry(entry, sourceEntry)
+  )
+  const destinationSnapshots = snapshots.filter(
+    entry => !isMatchingEntry(entry, sourceEntry)
+  )
+  if (!sourceSnapshot || destinationSnapshots.length === 0) {
+    refreshGroup(snapshots)
+    throw new MergeContactError('changed')
+  }
+  return { sourceSnapshot, destinationSnapshots }
+}
+
+async function assertDestinationAudienceWithinGroup(
+  snapshots: ContactSnapshot[],
+  books: AddressBook[],
+  destinationAddressBookId: string
 ): Promise<void> {
-  while (true) {
-    const nextGroup = queue.shift()
-    if (!nextGroup) return
-    try {
-      await task(nextGroup)
-    } catch (reason: unknown) {
-      failures.push(reason)
-    }
-  }
+  const audiences = await fetchGroupAudiences(snapshots, books)
+  const destinationAudience = audiences.get(destinationAddressBookId)
+  const isWiderThanAnySource =
+    !destinationAudience ||
+    [...audiences.values()].some(
+      audience => !isAudienceWithin(destinationAudience, audience)
+    )
+  if (isWiderThanAnySource) throw new MergeContactError('audience')
 }
 
+export async function executeTransferMerge({
+  dispatch,
+  userId,
+  mode,
+  sourceEntry,
+  group,
+  books,
+  refreshGroup
+}: ExecuteTransferMergeParams): Promise<MergedTransferTarget> {
+  const snapshots = await readGroupSnapshots(group, books, refreshGroup)
+  requireUndismissedGroup(snapshots, refreshGroup)
+  const { sourceSnapshot, destinationSnapshots } = partitionTransferSnapshots(
+    snapshots,
+    sourceEntry,
+    refreshGroup
+  )
+  await assertDestinationAudienceWithinGroup(
+    snapshots,
+    books,
+    destinationSnapshots[0].addressBookId
+  )
+  const plan = buildMergedContactPlanIntoDestination(
+    sourceSnapshot,
+    destinationSnapshots,
+    mode === 'move'
+  )
+  return applyMergePlan({
+    dispatch,
+    userId,
+    books,
+    snapshots,
+    plan
+  })
+}
 export async function runQueuedMerges(
   groups: DuplicateContactGroup[],
   limit: number,
