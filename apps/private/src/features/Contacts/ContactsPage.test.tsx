@@ -47,7 +47,8 @@ const failUpdate = (store: ReturnType<typeof setupStore>): void => {
 function renderPage(
   locale: { lang: string; dict: typeof en } = { lang: 'en', dict: en },
   book1Overrides: Partial<AddressBookWithContacts> = {},
-  openpaasId?: string
+  openpaasId?: string,
+  addressBooksFailed = false
 ): ReturnType<typeof setupStore> {
   const store = setupStore({
     user: {
@@ -79,7 +80,8 @@ function renderPage(
       listings: {},
       sort: DEFAULT_CONTACT_SORT,
       loading: false,
-      error: null
+      error: null,
+      addressBooksFailed
     }
   })
 
@@ -92,7 +94,12 @@ function renderPage(
               <Route path="/contacts" element={<ContactsPage />}>
                 <Route
                   index
-                  element={<Link to="/contacts/book1">Open address book</Link>}
+                  element={
+                    <>
+                      <Link to="/contacts/book1">Open address book</Link>
+                      <Link to="/contacts?scope=shared">Shared tab</Link>
+                    </>
+                  }
                 />
                 <Route
                   path=":addressBookId"
@@ -339,6 +346,38 @@ describe('ContactsPage address books failure', () => {
     })
 
     expect(mockFetchAddressBooks).toHaveBeenCalledTimes(2)
+    expect(store.getState().contacts.addressBooksFailed).toBe(false)
+  })
+
+  it('loads the books again on a tab switch, the path unchanged', async () => {
+    const mockFetchAddressBooks = vi.mocked(ContactsDao.fetchAddressBooks)
+    mockFetchAddressBooks.mockRejectedValueOnce(failure).mockResolvedValue([])
+    const store = renderPage(undefined, {}, 'u1')
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(store.getState().contacts.addressBooksFailed).toBe(true)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Shared tab' }))
+      await Promise.resolve()
+    })
+
+    expect(mockFetchAddressBooks).toHaveBeenCalledTimes(2)
+    expect(store.getState().contacts.addressBooksFailed).toBe(false)
+  })
+
+  it('loads the books once when mounted after a failure', async () => {
+    const mockFetchAddressBooks = vi.mocked(ContactsDao.fetchAddressBooks)
+    mockFetchAddressBooks.mockResolvedValue([])
+    const store = renderPage(undefined, {}, 'u1', true)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(mockFetchAddressBooks).toHaveBeenCalledTimes(1)
     expect(store.getState().contacts.addressBooksFailed).toBe(false)
   })
 

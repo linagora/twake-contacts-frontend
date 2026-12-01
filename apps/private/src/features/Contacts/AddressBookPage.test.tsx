@@ -368,9 +368,11 @@ describe('AddressBookPage address books failure', () => {
 
       fireEvent.click(screen.getByRole('button', { name: en.error.retry }))
 
-      await waitFor(() =>
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-      )
+      await waitFor(() => {
+        expect(store.getState().contacts.loading).toBe(false)
+        expect(store.getState().contacts.addressBooks.book1).toBeDefined()
+      })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(fetchAddressBooks).toHaveBeenCalledTimes(2)
       expect(store.getState().contacts.addressBooksFailed).toBe(false)
     }

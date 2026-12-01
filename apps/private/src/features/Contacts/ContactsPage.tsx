@@ -24,7 +24,7 @@ import {
   UserResult
 } from '@common/features/Contacts/contactsTypes'
 import { getAddressBookDisplayName } from '@common/features/Contacts/contactsUtils'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useI18n } from 'twake-i18n'
 import { AddressBookSuccessSnackbar } from './AddressBookSuccessSnackbar'
@@ -267,7 +267,7 @@ export const ContactsPage: React.FC = () => {
   const { t } = useI18n()
   const dispatch = useAppDispatch()
   const { addressBookId } = useContactRouteParams()
-  const { pathname } = useLocation()
+  const { pathname, key: locationKey } = useLocation()
   const openpaasId = useAppSelector(state => state.user.userData.openpaasId)
   const error = useAppSelector(state => state.contacts.error)
   const addressBooks = useAppSelector(state => state.contacts.addressBooks)
@@ -282,8 +282,12 @@ export const ContactsPage: React.FC = () => {
   const createLink = getCreateContactLink(addressBookId, currentBook)
   const loadAddressBooks = useLoadAddressBooks()
   const addressBooksFailed = useAddressBooksFailed()
-  // books that failed to load are loaded again on the next page visited
+  // books that failed to load are loaded again on the next navigation, a
+  // tab switch included; the mount is left to the initial load below
+  const retriedLocationKey = useRef(locationKey)
   const retryFailedAddressBooks = useEffectEvent(() => {
+    if (retriedLocationKey.current === locationKey) return
+    retriedLocationKey.current = locationKey
     if (addressBooksFailed) loadAddressBooks()
   })
 
@@ -292,8 +296,11 @@ export const ContactsPage: React.FC = () => {
     dispatch(clearContactsError())
     setIsMobileSearchOpen(false)
     setIsSidebarOpen(false)
-    retryFailedAddressBooks()
   }, [pathname, dispatch])
+
+  useEffect(() => {
+    retryFailedAddressBooks()
+  }, [locationKey])
 
   useEffect(() => {
     loadAddressBooks()
