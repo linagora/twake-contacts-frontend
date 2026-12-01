@@ -185,4 +185,49 @@ describe('ContactActionsMenu', () => {
     expect(editButton).toBeInTheDocument()
     expect(editButton).not.toHaveTextContent('Edit')
   })
+
+  it('opens the more actions menu, also for a read-only book', () => {
+    const store = setupStore({
+      user: { userData: { openpaasId: 'u1' } } as UserState,
+      contacts: {
+        addressBooks: classifyAddressBooks({
+          book1: {
+            id: 'book1',
+            userId: 'u2',
+            name: 'Book 1',
+            contactsCount: 1,
+            acl: [],
+            canWrite: false,
+            contacts: [{ id: 'c1', displayName: 'Alice Roche', emails: [] }]
+          }
+        }),
+        listings: {},
+        sort: DEFAULT_CONTACT_SORT,
+        loading: false,
+        error: null
+      }
+    })
+
+    render(
+      <Provider store={store}>
+        <TwakeMuiThemeProvider>
+          <I18n dictRequire={() => en} lang="en">
+            <MemoryRouter>
+              <ContactActionsMenu
+                contact={{ id: 'c1', displayName: 'Alice Roche', emails: [] }}
+                addressBookId="book1"
+              />
+            </MemoryRouter>
+          </I18n>
+        </TwakeMuiThemeProvider>
+      </Provider>
+    )
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBe(null)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(
+      screen.getByRole('menuitem', { name: 'Send email' })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBe(null)
+  })
 })

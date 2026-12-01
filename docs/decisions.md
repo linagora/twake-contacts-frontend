@@ -115,3 +115,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in a Claude Code session on branch `fix/hide-non-valid-emails-on-search`, 2026-12-01
 - Why: users with no email were listed with "-" under their name; the data stays as the server sent it, only its display changes.
 - Scope: both, `UserAutocomplete` of @contacts/private.
+
+## 2026-12-01, [Product] The contact page offers the actions of the contact row
+
+- Decision: the contact page header has a "More actions" button opening the menu of a contact row (send email, open chat, create event, copy, move, export, delete), also on a read-only book, where it offers only the actions that do not change the book (send email, open chat, create event, export). A contact moved from its page is then shown in its new book.
+- Decided by: Camille Moussu, in an agent session (PR to come on branch `feat/contact-page-more-actions`), to be confirmed by chibenwa
+- Why: the page of a contact offered only Edit and Delete, fewer actions than its row in the list, and none at all on a read-only book.
+- Scope: desktop and mobile, contact page of @contacts/private (`ContactActionsMenu.tsx`).
