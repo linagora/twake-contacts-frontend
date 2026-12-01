@@ -105,6 +105,20 @@ describe('UserAutocomplete', () => {
     expect(screen.getByText('carol')).toBeInTheDocument()
   })
 
+  it('shows no email under a user whose email is not an address', async () => {
+    mockedSearchUsers.mockResolvedValue([
+      { id: 'dash-id', displayName: 'thhoang7', emails: [{ value: '-' }] }
+    ])
+    renderAutocomplete()
+
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'thh' }
+    })
+
+    expect(await screen.findByText('thhoang7')).toBeInTheDocument()
+    expect(screen.queryByText('-')).toBe(null)
+  })
+
   it('keeps the picked user in the field', async () => {
     const onSelect = vi.fn()
     renderAutocomplete(onSelect)
