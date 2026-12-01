@@ -125,7 +125,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-01, [UX] Address books that failed to load are offered again, never shown as empty
 
-- Decision: when the list of address books fails to load, My contacts (both tabs), a book page and Merge show "Failed to load contacts" with a Try Again that loads the books again, instead of the no-contacts, book-not-found or no-duplicates states; Merge all is disabled. The next navigation under /contacts also loads them again. The failure is shown in place only, not also as the page-wide banner.
+- Decision: when the list of address books fails to load, My contacts (both tabs), a book page and Merge show "Failed to load contacts" with a Try Again that loads the books again, instead of the no-contacts, book-not-found or no-duplicates states; Merge all is disabled. The next navigation under /contacts also loads them again. The failure is shown in place only, not also as the page-wide banner. A 401 is not such a failure: `api` already starts a new login, which leaves the page.
 - Decided by: agent (PR for [#731](https://github.com/linagora/twake-contacts-frontend/issues/731)), to be confirmed by chibenwa
 - Why: unknown books are not empty books: an empty state or "already up to date" misleads the user, and the page-wide error was cleared on the next navigation, leaving the failure without a trace nor a new attempt until a reload.
 - Scope: both, `fetchContacts` (`addressBooksFailed`) of @contacts/common; `ContactsPage`, `AddressBookPage` and `MergeContactsPage` of @contacts/private.
