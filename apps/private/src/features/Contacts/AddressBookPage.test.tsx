@@ -1,5 +1,5 @@
 import { classifyAddressBook } from '@common/features/Contacts/addressBookModel'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import {
   Link,
@@ -334,6 +334,47 @@ describe('AddressBookPage load failure', () => {
 
     expect(await screen.findByText('Bob Martin')).toBeInTheDocument()
   })
+})
+
+describe('AddressBookPage address books failure', () => {
+  const failure = { response: { status: 500 }, message: 'Server error' }
+
+  it.each(['/contacts', '/contacts?scope=shared', '/contacts/book1'])(
+    'offers to load the books again on %s, not an empty or missing book',
+    async path => {
+      vi.mocked(fetchAddressBooks)
+        .mockRejectedValueOnce(failure)
+        .mockResolvedValueOnce([makeBook('book1', [])])
+      vi.mocked(fetchContactsPage).mockResolvedValue({
+        entries: [{ addressBookId: 'book1', contact: alice }],
+        next: null
+      })
+      const store = renderPage(path, {}, {}, true)
+
+      await act(async () => {
+        await store.dispatch(fetchContacts({ userId: 'u1' }))
+      })
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        en.contacts.errors.load
+      )
+      expect(
+        screen.queryByText(en.contacts.empty.title)
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(en.contacts.addressBookNotFound)
+      ).not.toBeInTheDocument()
+      expect(fetchContactsPage).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: en.error.retry }))
+
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      )
+      expect(fetchAddressBooks).toHaveBeenCalledTimes(2)
+      expect(store.getState().contacts.addressBooksFailed).toBe(false)
+    }
+  )
 })
 
 describe('AddressBookPage sort', () => {

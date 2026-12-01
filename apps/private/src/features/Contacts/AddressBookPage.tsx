@@ -33,6 +33,10 @@ import { useFocusHeadingOnArrival } from './focusHeadingOnArrival'
 import { NoContactsEmptyState } from './NoContactsEmptyState'
 import { ImportContactsButton } from './ImportContactsButton'
 import { AddressBookHeader } from './AddressBookActions/AddressBookHeader'
+import {
+  useAddressBooksFailed,
+  useLoadAddressBooks
+} from './useLoadAddressBooks'
 
 export const AddressBookPage: React.FC = () => {
   const { t } = useI18n()
@@ -42,6 +46,8 @@ export const AddressBookPage: React.FC = () => {
   const openpaasId = useAppSelector(state => state.user.userData.openpaasId)
   const book = useAppSelector(state => selectBook(state, addressBookId))
   const loading = useAppSelector(state => state.contacts.loading)
+  const addressBooksFailed = useAddressBooksFailed()
+  const loadAddressBooks = useLoadAddressBooks()
   const sort = useAppSelector(state => state.contacts.sort)
   const headingRef = useFocusHeadingOnArrival<HTMLHeadingElement>()
 
@@ -72,14 +78,17 @@ export const AddressBookPage: React.FC = () => {
   // A list with a page to load and nothing to show, as after a sort, shows
   // the table with a page of skeleton rows: the table stays mounted, keeping
   // its headers and height. A list whose first page failed shows an error.
+  // Books that failed to load are unknown: neither empty nor missing.
   const showTable =
-    entries.length > 0 || loading || (!!listingKeyToLoadMore && !loadFailed)
+    !addressBooksFailed &&
+    (entries.length > 0 || loading || (!!listingKeyToLoadMore && !loadFailed))
 
   const title = addressBookId
     ? getAddressBookDisplayName(book, t)
     : t('contacts.myContacts')
 
-  const bookNotFound = !!addressBookId && !book && !loading
+  const bookNotFound =
+    !!addressBookId && !book && !loading && !addressBooksFailed
 
   const pageTitle = (): string => {
     if (bookNotFound) return t('contacts.addressBookNotFound')
@@ -91,14 +100,15 @@ export const AddressBookPage: React.FC = () => {
 
   const loadMore = useCallback(() => {
     // pages are read once the books are known, to place their contacts
-    if (!openpaasId || loading || !listingKeyToLoadMore) return
+    if (!openpaasId || loading || addressBooksFailed || !listingKeyToLoadMore)
+      return
     void dispatch(
       fetchMoreContacts({
         userId: openpaasId,
         listingKey: listingKeyToLoadMore
       })
     )
-  }, [dispatch, openpaasId, loading, listingKeyToLoadMore])
+  }, [dispatch, openpaasId, loading, addressBooksFailed, listingKeyToLoadMore])
 
   const retryLoad = useCallback(() => {
     dispatch(clearContactsError())
@@ -142,6 +152,9 @@ export const AddressBookPage: React.FC = () => {
   }
 
   const renderContent = (): React.ReactNode => {
+    if (addressBooksFailed) {
+      return <ContactsLoadErrorState onRetry={loadAddressBooks} />
+    }
     if (showTable) {
       return (
         <>
@@ -178,7 +191,9 @@ export const AddressBookPage: React.FC = () => {
 
   // Let the page's Content scroll the empty state when it outgrows the pane.
   const pageClassName =
-    showTable || loadFailed ? 'u-flex-auto u-ov-hidden' : 'u-flex-auto'
+    showTable || loadFailed || addressBooksFailed
+      ? 'u-flex-auto u-ov-hidden'
+      : 'u-flex-auto'
 
   if (book && addressBookId && !(isMobile || isTablet) && !loading) {
     return (

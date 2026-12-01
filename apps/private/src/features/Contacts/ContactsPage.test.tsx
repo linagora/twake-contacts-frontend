@@ -46,11 +46,12 @@ const failUpdate = (store: ReturnType<typeof setupStore>): void => {
 
 function renderPage(
   locale: { lang: string; dict: typeof en } = { lang: 'en', dict: en },
-  book1Overrides: Partial<AddressBookWithContacts> = {}
+  book1Overrides: Partial<AddressBookWithContacts> = {},
+  openpaasId?: string
 ): ReturnType<typeof setupStore> {
   const store = setupStore({
     user: {
-      userData: {},
+      userData: { openpaasId },
       coreConfig: { language: null, datetime: { timeZone: null } }
     } as UserState,
     contacts: {
@@ -315,5 +316,42 @@ describe('ContactsPage skip link', () => {
     )
 
     expect(screen.getByRole('main')).toHaveFocus()
+  })
+})
+
+describe('ContactsPage address books failure', () => {
+  const failure = { response: { status: 500 }, message: 'Server error' }
+
+  it('loads the books again on the next page visited', async () => {
+    const mockFetchAddressBooks = vi.mocked(ContactsDao.fetchAddressBooks)
+    mockFetchAddressBooks.mockRejectedValueOnce(failure).mockResolvedValue([])
+    const store = renderPage(undefined, {}, 'u1')
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(store.getState().contacts.addressBooksFailed).toBe(true)
+    expect(mockFetchAddressBooks).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Open address book' }))
+      await Promise.resolve()
+    })
+
+    expect(mockFetchAddressBooks).toHaveBeenCalledTimes(2)
+    expect(store.getState().contacts.addressBooksFailed).toBe(false)
+  })
+
+  it('does not load the books again on navigation once they are loaded', async () => {
+    const mockFetchAddressBooks = vi.mocked(ContactsDao.fetchAddressBooks)
+    mockFetchAddressBooks.mockResolvedValue([])
+    renderPage(undefined, {}, 'u1')
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'Open address book' }))
+
+    expect(mockFetchAddressBooks).toHaveBeenCalledTimes(1)
   })
 })

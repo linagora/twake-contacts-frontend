@@ -42,6 +42,11 @@ boundaries are enforced by `rs lint` (see [`rstack.config.mjs`](../rstack.config
   `ALL_CONTACTS_LISTING` (`all`, the "My contacts" view) or by book id. A
   listing holds `refs` (book id + contact id, in display order) and `pages`
   (the cursor each page was read after and the index of its first ref).
+- `addressBooksFailed`: the last load of the books failed. The books are then
+  unknown rather than empty: My contacts, a book page and Merge show the load
+  error with a Retry instead of an empty state, and the next navigation loads
+  the books again. It is not the page-wide `error`, which every navigation
+  clears.
 - `sort`: the order the server sorts every listing in. The client never sorts
   the pages it receives; it only places a contact it created, renamed or moved,
   with [`Intl.Collator('en', { sensitivity: 'base' })`](../common/src/features/Contacts/contactListings.ts)

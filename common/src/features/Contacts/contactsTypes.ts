@@ -199,6 +199,9 @@ export interface ContactsState {
   listings: Record<string, ContactListing>
   sort: ContactSort
   loading: boolean
+  // the last load of the address books failed: the books are unknown, not
+  // missing, so the pages offer to load them again rather than an empty state
+  addressBooksFailed?: boolean
   detailsLoading?: boolean
   detailRequestIds?: Record<string, string>
   error: string | null
