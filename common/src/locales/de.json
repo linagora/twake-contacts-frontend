@@ -263,5 +263,8 @@
     "gbAvailable": "GB verfügbar",
     "emailDomainNotActive": "E-Mail nicht aktiv",
     "logOut": "Abmelden"
+  },
+  "websocket": {
+    "error": "Bei den Live-Aktualisierungen ist ein Problem aufgetreten: %{error}"
   }
 }

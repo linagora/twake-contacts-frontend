@@ -263,5 +263,8 @@
     "gbAvailable": "GB disponibili",
     "emailDomainNotActive": "Email non attiva",
     "logOut": "Esci"
+  },
+  "websocket": {
+    "error": "Si è verificato un problema con gli aggiornamenti in tempo reale: %{error}"
   }
 }

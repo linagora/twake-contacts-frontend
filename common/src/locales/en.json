@@ -263,5 +263,8 @@
     "gbAvailable": "GB available",
     "emailDomainNotActive": "Email not active",
     "logOut": "Log out"
+  },
+  "websocket": {
+    "error": "There was a problem with live updates: %{error}"
   }
 }

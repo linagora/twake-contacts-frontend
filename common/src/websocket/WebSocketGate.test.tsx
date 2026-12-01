@@ -1,7 +1,10 @@
 import { setupStore } from '@common/app/store'
+import en from '@common/locales/en.json'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import type { TokenSet } from '@linagora/twake-oidc'
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import I18n from 'twake-i18n'
 import { WebSocketGate } from './WebSocketGate'
 
 const mockConfig = vi.hoisted((): { WEBSOCKET_URL: string | undefined } => ({
@@ -10,7 +13,13 @@ const mockConfig = vi.hoisted((): { WEBSOCKET_URL: string | undefined } => ({
 vi.mock('@common/config', () => ({ config: mockConfig }))
 
 const mockUseWebSocketConnection = vi.hoisted(() =>
-  vi.fn(() => ({ socketRef: { current: null }, isOpen: false, epoch: 0 }))
+  vi.fn(() => ({
+    socketRef: { current: null },
+    isOpen: false,
+    epoch: 0,
+    error: null as Event | null,
+    clearError: vi.fn()
+  }))
 )
 vi.mock('@linagora/twake-websocket', () => ({
   useWebSocketConnection: mockUseWebSocketConnection
@@ -27,7 +36,11 @@ const renderGate = (authenticated: boolean): void => {
   })
   render(
     <Provider store={store}>
-      <WebSocketGate />
+      <TwakeMuiThemeProvider>
+        <I18n lang="en" dictRequire={() => en}>
+          <WebSocketGate />
+        </I18n>
+      </TwakeMuiThemeProvider>
     </Provider>
   )
 }
@@ -68,5 +81,27 @@ describe('WebSocketGate', () => {
     renderGate(false)
 
     expect(lastEnabled()).toBe(false)
+  })
+
+  it('shows a connection error that lasts', () => {
+    vi.useFakeTimers()
+    mockConfig.WEBSOCKET_URL = 'wss://ws.example.com'
+    mockUseWebSocketConnection.mockReturnValue({
+      socketRef: { current: null },
+      isOpen: false,
+      epoch: 0,
+      error: new Event('error'),
+      clearError: vi.fn()
+    })
+
+    renderGate(true)
+    act(() => {
+      vi.advanceTimersByTime(5_000)
+    })
+
+    expect(
+      screen.queryByText('There was a problem with live updates: error')
+    ).toBeInTheDocument()
+    vi.useRealTimers()
   })
 })
