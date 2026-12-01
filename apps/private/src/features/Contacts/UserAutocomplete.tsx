@@ -12,8 +12,11 @@ import { useI18n } from 'twake-i18n'
 import { UserResult } from '@common/features/Contacts/contactsTypes'
 import { ContactAvatar } from './ContactAvatar'
 import { usePeopleSearch } from '@common/features/User/hooks/usePeopleSearch'
+import { isValidEmail } from '@common/utils/validation'
 
-const primaryEmail = (user: UserResult): string => user.emails[0]?.value ?? ''
+// the directory gives a placeholder such as "-" to a user with no email
+const primaryEmail = (user: UserResult): string =>
+  user.emails.find(email => isValidEmail(email.value))?.value ?? ''
 
 const userLabel = (user: UserResult): string =>
   user.displayName || primaryEmail(user)

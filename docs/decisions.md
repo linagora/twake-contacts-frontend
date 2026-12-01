@@ -108,3 +108,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in a Claude Code session on branch `ui-improvements`, 2026-11-27
 - Why: one control reaches every twake-mui scheme, without removing the high contrast the toggle gave, and without changing the theme the user shares with the other Twake apps.
 - Scope: both, `ThemePicker` and `ThemeSync` of @contacts/common, the contacts page, the mobile top bar and the share dialog of @contacts/private; `ThemeToggle` and `ContrastToggle` are deleted.
+
+## 2026-12-01, [UX] The user picker shows only a real email address under a user
+
+- Decision: the user picker of the subscribe dialog (`UserAutocomplete`) shows under a user, and below the field once picked, the first of its emails that passes `isValidEmail`, or nothing; a placeholder the directory gives a user with no email (such as "-") is not shown. `searchUsers` still returns every email the people search gives.
+- Decided by: Camille Moussu, in a Claude Code session on branch `fix/hide-non-valid-emails-on-search`, 2026-12-01
+- Why: users with no email were listed with "-" under their name; the data stays as the server sent it, only its display changes.
+- Scope: both, `UserAutocomplete` of @contacts/private.
