@@ -61,11 +61,12 @@ export const fetchContactsThunk = (
           }
         }
       },
-      rejected: (state, action) => {
+      rejected: state => {
         state.loading = false
         // shown in place by the pages relying on the books, with a retry: a
-        // page-wide error would be cleared by the next navigation
-        state.addressBooksFailed = action.payload?.status !== 401
+        // page-wide error would be cleared by the next navigation. A 401 too:
+        // api does not always start a sign-in, and when it does the page leaves
+        state.addressBooksFailed = true
       }
     }
   )

@@ -153,7 +153,7 @@ describe('fetchContacts', () => {
     ])
   })
 
-  it('does not mark the books as failed on 401, which signs in again', async () => {
+  it('marks the books as failed on 401, which does not always sign in again', async () => {
     vi.mocked(fetchAddressBooks).mockRejectedValueOnce({
       response: { status: 401 }
     })
@@ -161,7 +161,8 @@ describe('fetchContacts', () => {
 
     await store.dispatch(fetchContacts({ userId: 'u1' }))
 
-    expect(store.getState().contacts.addressBooksFailed).toBe(false)
+    expect(store.getState().contacts.addressBooksFailed).toBe(true)
+    expect(store.getState().contacts.error).toBeNull()
   })
 
   it('lists an empty book without loading it', async () => {
