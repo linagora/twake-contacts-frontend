@@ -14,7 +14,6 @@ import { Icon, Plus } from '@linagora/twake-icons'
 import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import {
   clearContactsError,
-  fetchContacts,
   createAddressBook,
   subscribeAddressBook
 } from '@common/features/Contacts/ContactsSlice'
@@ -25,7 +24,7 @@ import {
   UserResult
 } from '@common/features/Contacts/contactsTypes'
 import { getAddressBookDisplayName } from '@common/features/Contacts/contactsUtils'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useI18n } from 'twake-i18n'
 import { AddressBookSuccessSnackbar } from './AddressBookSuccessSnackbar'
@@ -37,6 +36,10 @@ import { SubscribeAddressBookDialog } from './SubscribeAddressBookDialog'
 import { MobileTopBar } from './MobileTopBar'
 import { ThemePicker } from '@common/components/ThemePicker/ThemePicker'
 import { SkipLink } from './SkipLink'
+import {
+  useAddressBooksFailed,
+  useLoadAddressBooks
+} from './useLoadAddressBooks'
 
 const MAIN_CONTENT_ID = 'main-content'
 const SPECIAL_CONTACT_SUBROUTES = new Set(['new', 'merge'])
@@ -264,9 +267,8 @@ export const ContactsPage: React.FC = () => {
   const { t } = useI18n()
   const dispatch = useAppDispatch()
   const { addressBookId } = useContactRouteParams()
-  const { pathname } = useLocation()
+  const { pathname, key: locationKey } = useLocation()
   const openpaasId = useAppSelector(state => state.user.userData.openpaasId)
-  const domains = useAppSelector(state => state.user.userData.domains)
   const error = useAppSelector(state => state.contacts.error)
   const addressBooks = useAppSelector(state => state.contacts.addressBooks)
   const currentBook = addressBookId ? addressBooks[addressBookId] : undefined
@@ -278,6 +280,16 @@ export const ContactsPage: React.FC = () => {
   const { isMergePage, isAddressBookPage } = getContactsRouteState(pathname)
   const title = getContactsPageTitle(isMergePage, addressBookId, book, t)
   const createLink = getCreateContactLink(addressBookId, currentBook)
+  const loadAddressBooks = useLoadAddressBooks()
+  const addressBooksFailed = useAddressBooksFailed()
+  // books that failed to load are loaded again on the next navigation, a
+  // tab switch included; the mount is left to the initial load below
+  const retriedLocationKey = useRef(locationKey)
+  const retryFailedAddressBooks = useEffectEvent(() => {
+    if (retriedLocationKey.current === locationKey) return
+    retriedLocationKey.current = locationKey
+    if (addressBooksFailed) loadAddressBooks()
+  })
 
   useEffect(() => {
     // an error belongs to the page where the action failed
@@ -287,10 +299,12 @@ export const ContactsPage: React.FC = () => {
   }, [pathname, dispatch])
 
   useEffect(() => {
-    if (openpaasId) {
-      void dispatch(fetchContacts({ userId: openpaasId, domains }))
-    }
-  }, [openpaasId, domains, dispatch])
+    retryFailedAddressBooks()
+  }, [locationKey])
+
+  useEffect(() => {
+    loadAddressBooks()
+  }, [loadAddressBooks])
 
   return (
     <Layout withTopBar={false} className="u-h-100">

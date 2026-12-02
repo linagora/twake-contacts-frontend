@@ -133,6 +133,38 @@ describe('fetchContacts', () => {
     expect(store.getState().contacts.loading).toBe(false)
   })
 
+  it('marks the books as failed, without a page-wide error, until loaded again', async () => {
+    vi.mocked(fetchAddressBooks)
+      .mockRejectedValueOnce({ response: { status: 500 } })
+      .mockResolvedValueOnce([makeBook('book1', [], null)])
+    const store = setupStore()
+
+    await store.dispatch(fetchContacts({ userId: 'u1' }))
+
+    expect(store.getState().contacts.addressBooksFailed).toBe(true)
+    expect(store.getState().contacts.error).toBeNull()
+    expect(store.getState().contacts.loading).toBe(false)
+
+    await store.dispatch(fetchContacts({ userId: 'u1' }))
+
+    expect(store.getState().contacts.addressBooksFailed).toBe(false)
+    expect(Object.keys(store.getState().contacts.addressBooks)).toEqual([
+      'book1'
+    ])
+  })
+
+  it('marks the books as failed on 401, which does not always sign in again', async () => {
+    vi.mocked(fetchAddressBooks).mockRejectedValueOnce({
+      response: { status: 401 }
+    })
+    const store = setupStore()
+
+    await store.dispatch(fetchContacts({ userId: 'u1' }))
+
+    expect(store.getState().contacts.addressBooksFailed).toBe(true)
+    expect(store.getState().contacts.error).toBeNull()
+  })
+
   it('lists an empty book without loading it', async () => {
     vi.mocked(fetchAddressBooks).mockResolvedValue([
       makeBook('empty', [], 0),

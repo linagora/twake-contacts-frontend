@@ -122,3 +122,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in an agent session (PR to come on branch `feat/contact-page-more-actions`), to be confirmed by chibenwa
 - Why: the page of a contact offered only Edit and Delete, fewer actions than its row in the list, and none at all on a read-only book.
 - Scope: desktop and mobile, contact page of @contacts/private (`ContactActionsMenu.tsx`).
+
+## 2026-12-01, [UX] Address books that failed to load are offered again, never shown as empty
+
+- Decision: when the list of address books fails to load, My contacts (both tabs), a book page and Merge show "Failed to load contacts" with a Try Again that loads the books again, instead of the no-contacts, book-not-found or no-duplicates states; Merge all is disabled. The next navigation under /contacts also loads them again. The failure is shown in place only, not also as the page-wide banner. A 401 is such a failure too: `api` starts a new login only for a request that carried a token to the backend, outside the sign-in callback, unframed, and when the SSO redirect starts; otherwise the page stays, and when it does start the page leaves anyway.
+- Decided by: agent (PR for [#731](https://github.com/linagora/twake-contacts-frontend/issues/731)), to be confirmed by chibenwa
+- Why: unknown books are not empty books: an empty state or "already up to date" misleads the user, and the page-wide error was cleared on the next navigation, leaving the failure without a trace nor a new attempt until a reload.
+- Scope: both, `fetchContacts` (`addressBooksFailed`) of @contacts/common; `ContactsPage`, `AddressBookPage` and `MergeContactsPage` of @contacts/private.

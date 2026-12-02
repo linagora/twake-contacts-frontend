@@ -3,6 +3,7 @@ import { classifyAddressBooks } from '@common/features/Contacts/addressBookModel
 import {
   deleteContact,
   fetchAddressBookDetails,
+  fetchAddressBooks,
   fetchContactsPage,
   fetchContactForMerge,
   saveContact
@@ -11,7 +12,7 @@ import {
   DEFAULT_ADDRESS_BOOK_ID,
   DEFAULT_CONTACT_SORT
 } from '@common/features/Contacts/constants'
-import { Contact } from '@common/features/Contacts/contactsTypes'
+import { Contact, ContactsState } from '@common/features/Contacts/contactsTypes'
 import { JCalProperty } from '@common/features/Contacts/davTypes'
 import { duplicateDismissalProperty } from '@common/features/Contacts/duplicateDismissals'
 import {
@@ -39,6 +40,7 @@ vi.mock('@common/features/Contacts/ContactsDao', async () => ({
     typeof import('@common/features/Contacts/ContactsDao')
   >('@common/features/Contacts/ContactsDao')),
   fetchAddressBookDetails: vi.fn(),
+  fetchAddressBooks: vi.fn(),
   fetchContactsPage: vi.fn(),
   fetchContactForMerge: vi.fn(),
   saveContact: vi.fn(),
@@ -63,7 +65,9 @@ function confirmMergeAll(): void {
   )
 }
 
-function renderMergePage(): ReturnType<typeof render> {
+function renderMergePage(
+  contactsOverrides: Partial<ContactsState> = {}
+): ReturnType<typeof render> {
   const store = setupStore({
     user: { userData: { openpaasId: 'u1' } } as UserState,
     contacts: {
@@ -113,7 +117,8 @@ function renderMergePage(): ReturnType<typeof render> {
       listings: {},
       sort: DEFAULT_CONTACT_SORT,
       loading: false,
-      error: null
+      error: null,
+      ...contactsOverrides
     }
   })
 
@@ -893,5 +898,26 @@ describe('MergeContactsPage', () => {
       'c3',
       '"c3-v1"'
     )
+  })
+})
+
+describe('MergeContactsPage address books failure', () => {
+  it('offers to load the books again instead of reporting no duplicates', async () => {
+    vi.mocked(fetchAddressBooks).mockResolvedValueOnce([])
+    renderMergePage({ addressBooks: {}, addressBooksFailed: true })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(en.contacts.errors.load)
+    expect(
+      screen.queryByText(en.contacts.merge.emptyTitle)
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Merge all' })).toBeDisabled()
+    expect(mockFetchContactsPage).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: en.error.retry }))
+
+    expect(
+      await screen.findByText(en.contacts.merge.emptyTitle)
+    ).toBeInTheDocument()
+    expect(fetchAddressBooks).toHaveBeenCalledWith('u1', undefined)
   })
 })

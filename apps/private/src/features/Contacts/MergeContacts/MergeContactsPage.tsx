@@ -26,6 +26,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useI18n } from 'twake-i18n'
 import { useFocusHeadingOnArrival } from '../focusHeadingOnArrival'
+import { ContactsLoadErrorState } from '../ContactsLoadErrorState'
+import {
+  useAddressBooksFailed,
+  useLoadAddressBooks
+} from '../useLoadAddressBooks'
 import { DuplicateGroupCard } from './DuplicateGroupCard'
 
 const formatMergeError = (
@@ -278,6 +283,9 @@ export const MergeContactsPage: React.FC = () => {
   const isMergeAllDisabled = isBusy || pendingCount === 0
   const orphanedGroupErrors = getOrphanedGroupErrors(groups, groupErrors, t)
 
+  const addressBooksFailed = useAddressBooksFailed()
+  const loadAddressBooks = useLoadAddressBooks()
+
   useDocumentTitle(t('contacts.merge.title'))
 
   const runWithFeedback = async (
@@ -298,7 +306,7 @@ export const MergeContactsPage: React.FC = () => {
       <Stack spacing={3}>
         <MergeContactsHeader
           pendingCount={pendingCount}
-          isMergeAllDisabled={isMergeAllDisabled}
+          isMergeAllDisabled={isMergeAllDisabled || addressBooksFailed}
           onOpenMergeAll={() => setShowMergeAllConfirmation(true)}
         />
 
@@ -309,31 +317,38 @@ export const MergeContactsPage: React.FC = () => {
           </Alert>
         ))}
 
-        <MergeContactsBody
-          isLoading={isLoading}
-          error={error}
-          groups={visibleGroups}
-          mergedIds={mergedIds}
-          mergedContacts={mergedContacts}
-          mergingGroupIds={mergingGroupIds}
-          dismissingGroupIds={dismissingGroupIds}
-          isMerging={isMerging}
-          isMergingAll={isMergingAll}
-          groupErrors={groupErrors}
-          onMergeGroup={id =>
-            void runWithFeedback(
-              () => mergeGroup(id),
-              'contacts.merge.mergeSuccess'
-            )
-          }
-          onDismissGroup={id =>
-            void runWithFeedback(
-              () => dismissGroup(id),
-              'contacts.merge.dismissSuccess'
-            )
-          }
-          onViewContact={id => setHiddenGroupIds(prev => new Set(prev).add(id))}
-        />
+        {addressBooksFailed ? (
+          // the books are unknown: no scan can tell whether they hold duplicates
+          <ContactsLoadErrorState onRetry={loadAddressBooks} />
+        ) : (
+          <MergeContactsBody
+            isLoading={isLoading}
+            error={error}
+            groups={visibleGroups}
+            mergedIds={mergedIds}
+            mergedContacts={mergedContacts}
+            mergingGroupIds={mergingGroupIds}
+            dismissingGroupIds={dismissingGroupIds}
+            isMerging={isMerging}
+            isMergingAll={isMergingAll}
+            groupErrors={groupErrors}
+            onMergeGroup={id =>
+              void runWithFeedback(
+                () => mergeGroup(id),
+                'contacts.merge.mergeSuccess'
+              )
+            }
+            onDismissGroup={id =>
+              void runWithFeedback(
+                () => dismissGroup(id),
+                'contacts.merge.dismissSuccess'
+              )
+            }
+            onViewContact={id =>
+              setHiddenGroupIds(prev => new Set(prev).add(id))
+            }
+          />
+        )}
       </Stack>
 
       <MergeAllConfirmationDialog

@@ -4,7 +4,6 @@ import { DomainInfo } from '@common/features/User/userDataTypes'
 import { createDictionary } from '@common/utils/dictionary'
 import { fetchAddressBooks } from '../ContactsDao'
 import { AddressBook, ContactsState } from '../contactsTypes'
-import { toContactsErrorKey } from '../contactsUtils'
 
 export interface FetchContactsPayload {
   userId: string
@@ -36,9 +35,11 @@ export const fetchContactsThunk = (
       pending: state => {
         state.loading = true
         state.error = null
+        state.addressBooksFailed = false
       },
       fulfilled: (state, action) => {
         state.loading = false
+        state.addressBooksFailed = false
         // The listings restart from their first page with the new books, while
         // the loaded contacts stay, as the one a contact page shows
         const previousBooks = state.addressBooks
@@ -60,14 +61,12 @@ export const fetchContactsThunk = (
           }
         }
       },
-      rejected: (state, action) => {
+      rejected: state => {
         state.loading = false
-        if (action.payload?.status !== 401) {
-          state.error = toContactsErrorKey(
-            action.payload,
-            'contacts.errors.load'
-          )
-        }
+        // shown in place by the pages relying on the books, with a retry: a
+        // page-wide error would be cleared by the next navigation. A 401 too:
+        // api does not always start a sign-in, and when it does the page leaves
+        state.addressBooksFailed = true
       }
     }
   )
