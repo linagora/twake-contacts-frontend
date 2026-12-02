@@ -8,7 +8,7 @@
     "@linagora/twake-oidc": "^1.4.1",
     "@linagora/twake-sdk": "^1.3.3",
     "@linagora/twake-utils": "^1.2.3",
-    "@linagora/twake-websocket": "^1.2.1",
+    "@linagora/twake-websocket": "^1.3.0",
     "ky": "^2.2.0"
   },
   "devDependencies": {

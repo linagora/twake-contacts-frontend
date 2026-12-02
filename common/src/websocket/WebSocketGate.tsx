@@ -5,8 +5,11 @@ import { useCallback, useRef } from 'react'
 import { parseMessage } from './messaging/parseMessage'
 import { useSyncRegistrations } from './operations/useSyncRegistrations'
 import { useWebSocketConnection } from '@linagora/twake-websocket'
+import { WebSocketErrorSnackbar } from '@linagora/twake-websocket/components'
+import { useI18n } from 'twake-i18n'
 
 export function WebSocketGate(): React.JSX.Element | null {
+  const { t } = useI18n()
   const dispatch = useAppDispatch()
 
   const isAuthenticated = useAppSelector(state =>
@@ -38,5 +41,15 @@ export function WebSocketGate(): React.JSX.Element | null {
 
   useSyncRegistrations(connection)
 
-  return null
+  return (
+    <WebSocketErrorSnackbar
+      error={connection.error}
+      onClose={connection.clearError}
+      formatMessage={error =>
+        t('websocket.error', {
+          error: (error as ErrorEvent).message ?? error.type ?? 'unknown'
+        })
+      }
+    />
+  )
 }
