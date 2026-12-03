@@ -4,7 +4,25 @@ import * as Sentry from '@sentry/react'
 import { setupStore } from '@common/app/store'
 import { setLanguage } from '@common/features/Settings/SettingsSlice'
 import { TwakeBarHeader } from '@common/components/TwakeBarHeader/TwakeBarHeader'
+import type { I18nOverrides } from '@common/config'
+import { useI18n } from 'twake-i18n'
 import App from './App'
+
+const i18nOverrides = vi.hoisted(() => ({
+  value: undefined as I18nOverrides | undefined
+}))
+vi.mock('@common/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@common/config')>()
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      get I18N_OVERRIDES() {
+        return i18nOverrides.value
+      }
+    }
+  }
+})
 
 vi.mock('@common/features/User/useInitializeApp', () => ({
   useInitializeApp: vi.fn()
@@ -36,8 +54,21 @@ vi.mock('@common/components/TwakeBarHeader/TwakeBarHeader', () => ({
 vi.mock('@common/websocket/WebSocketGate', () => ({
   WebSocketGate: () => null
 }))
+const TeamColumn = (): React.JSX.Element => {
+  const { t } = useI18n()
+  return (
+    <>
+      <p>{t('contacts.team')}</p>
+      <p>{t('contacts.phone')}</p>
+    </>
+  )
+}
 vi.mock('./AppRoutes', () => ({
-  AppRoutes: () => <div data-testid="routes" />
+  AppRoutes: () => (
+    <div data-testid="routes">
+      <TeamColumn />
+    </div>
+  )
 }))
 
 describe('App error boundary', () => {
@@ -107,5 +138,36 @@ describe('App language', () => {
       </Provider>
     )
     expect(document.documentElement.lang).toBe('en')
+  })
+})
+
+describe('App wording of the deployment', () => {
+  const renderApp = (language = 'en'): void => {
+    const store = setupStore()
+    store.dispatch(setLanguage(language))
+    render(
+      <Provider store={store}>
+        <App />
+      </Provider>
+    )
+  }
+
+  afterEach(() => {
+    i18nOverrides.value = undefined
+  })
+
+  it('shows the texts of the product without i18n-overrides.js', () => {
+    renderApp()
+    expect(screen.getByText('Team')).toBeInTheDocument()
+  })
+
+  it('shows the texts of the deployment in the language of the user', () => {
+    i18nOverrides.value = {
+      en: { 'contacts.team': 'Unit' },
+      fr: { 'contacts.team': 'Unité' }
+    }
+    renderApp('fr')
+    expect(screen.getByText('Unité')).toBeInTheDocument()
+    expect(screen.getByText('Téléphone')).toBeInTheDocument()
   })
 })
