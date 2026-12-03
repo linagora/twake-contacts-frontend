@@ -61,4 +61,17 @@ describe('bootstrap', () => {
 
     expect(screen.getByText('SSO_BASE_URL est invalide')).toBeInTheDocument()
   })
+
+  it('shows the wording of the deployment on the configuration error page', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    start({
+      ...VALID_SOURCE,
+      SSO_BASE_URL: 'sso',
+      LANG: 'fr',
+      I18N_OVERRIDES: { fr: { 'configError.invalid': '%{name} est erroné' } }
+    })
+
+    expect(screen.getByText('SSO_BASE_URL est erroné')).toBeInTheDocument()
+  })
 })

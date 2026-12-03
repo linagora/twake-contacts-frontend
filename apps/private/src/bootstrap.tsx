@@ -15,7 +15,13 @@ export function bootstrap(
 ): void {
   if (errors.length > 0) {
     console.error('[Config] Invalid runtime configuration (.env.js)', errors)
-    root.render(<ConfigErrorPage errors={errors} lang={config.LANG} />)
+    root.render(
+      <ConfigErrorPage
+        errors={errors}
+        lang={config.LANG}
+        overrides={config.I18N_OVERRIDES}
+      />
+    )
     return
   }
   root.render(startApp(config))

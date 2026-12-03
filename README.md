@@ -244,6 +244,7 @@ with `npm run config:doc` (a test fails when it drifts).
 | `WORKPLACE_FQDN_FALLBACK` | optional | Workplace FQDN template (`{localpart}`) used when the OIDC provider does not expose `workplaceFqdn` |
 | `SUPPORT_URL` | optional | Help link of the Twake Bar when the workplace session is unavailable |
 | `appList` | `[]` | Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js` |
+| `I18N_OVERRIDES` | optional | Texts of the deployment in place of the product ones (`{ <lang>: { <dotted key>: <text> } }`), defined in `i18n-overrides.js` |
 | `SENTRY_DSN` | optional | Sentry DSN. Sentry is disabled when omitted |
 | `SENTRY_ENVIRONMENT` | optional | Sentry environment of the reported events (e.g. `production`, `staging`) |
 | `APP_VERSION` | optional | Version of the app, sent to Sentry as the release |
@@ -261,6 +262,32 @@ application's `name`, `link`, and `icon`. This file is loaded separately from
 `.env.js` and supplies the Twake Bar's fallback application menu when the
 workplace session is unavailable. `appList.js` is gitignored so each environment
 can provide its own list.
+
+### Custom wording (`i18n-overrides.js`)
+
+A deployment can replace texts of the product with its own wording, without a
+build: for example « Unité » in place of « Équipe ».
+
+1. Copy `public/i18n-overrides.example.js` to `public/i18n-overrides.js` (in the image: `/usr/share/nginx/html/i18n-overrides.js`, mounted like `.env.js`)
+2. Per language, give the dotted path of each text in `common/src/locales/<lang>.json` and the text to show instead. Keep the `%{placeholders}` of the text you replace.
+
+```js
+var I18N_OVERRIDES = {
+  fr: {
+    'contacts.team': 'Unité',
+    'contacts.domainAddressBook': "Annuaire de l'organisation"
+  }
+}
+```
+
+The file is optional: without it, the product texts show. A language without
+overrides, or a text not overridden, keeps the product text; a key the product
+does not have changes nothing, and a value that is not a text is left out with
+a warning in the browser console. When `I18N_OVERRIDES` is not an object of
+objects, the app shows the configuration error page naming it. The app hands it
+to the `overrides` option of
+[twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n);
+nginx serves it uncached, so a change shows on the next reload.
 
 ---
 

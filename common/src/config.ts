@@ -1,8 +1,8 @@
 /**
  * The only reader of the runtime configuration: the `window` globals defined by
- * `.env.js`, `version.js` and `appList.js`. Every setting is declared once in
- * CONFIG_SCHEMA, validated once at startup, and exposed through the frozen
- * `config` object.
+ * `.env.js`, `version.js`, `appList.js` and `i18n-overrides.js`. Every setting
+ * is declared once in CONFIG_SCHEMA, validated once at startup, and exposed
+ * through the frozen `config` object.
  *
  * This module has no import on purpose: scripts/print-config-doc.ts runs it
  * with plain Node to generate the README configuration table.
@@ -13,6 +13,11 @@ export interface AppLink {
   readonly link: string
   readonly icon: string
 }
+
+/** Per language, the dotted key of a text and the text to show instead. */
+export type I18nOverrides = Readonly<
+  Record<string, Readonly<Record<string, unknown>>>
+>
 
 type Parser<T> = (raw: unknown) => T | undefined
 
@@ -60,6 +65,16 @@ const isAppLink = (raw: unknown): raw is AppLink =>
 const appLinks: Parser<readonly AppLink[]> = raw =>
   Array.isArray(raw) && raw.every(isAppLink)
     ? Object.freeze(raw.map(app => Object.freeze({ ...app })))
+    : undefined
+
+const isPlainObject = (raw: unknown): raw is Record<string, unknown> =>
+  typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+
+// The texts themselves are checked by twake-i18n, which leaves out a value that
+// is not a string with a warning
+const i18nOverrides: Parser<I18nOverrides> = raw =>
+  isPlainObject(raw) && Object.values(raw).every(isPlainObject)
+    ? (raw as I18nOverrides)
     : undefined
 
 const required = <T>(
@@ -160,6 +175,10 @@ export const CONFIG_SCHEMA = {
     appLinks,
     Object.freeze([]) as readonly AppLink[],
     'Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js`'
+  ),
+  I18N_OVERRIDES: optional(
+    i18nOverrides,
+    'Texts of the deployment in place of the product ones (`{ <lang>: { <dotted key>: <text> } }`), defined in `i18n-overrides.js`'
   ),
   SENTRY_DSN: optional(
     nonEmptyString,

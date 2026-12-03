@@ -176,6 +176,34 @@ describe('loadConfig', () => {
     ).toEqual([{ name: 'appList', reason: 'invalid' }])
   })
 
+  it('reads the texts of the deployment', () => {
+    const I18N_OVERRIDES = {
+      fr: { 'contacts.team': 'Unité', contacts: { shared: 'Partagés' } }
+    }
+
+    expect(
+      loadConfig({ ...VALID_SOURCE, I18N_OVERRIDES }).config.I18N_OVERRIDES
+    ).toEqual(I18N_OVERRIDES)
+  })
+
+  it('leaves the texts of the deployment undefined without i18n-overrides.js', () => {
+    const { config, errors } = loadConfig(VALID_SOURCE)
+
+    expect(errors).toEqual([])
+    expect(config.I18N_OVERRIDES).toBeUndefined()
+  })
+
+  it.each([
+    ['a text', 'Unité'],
+    ['a list', [{ 'contacts.team': 'Unité' }]],
+    ['a language that is a text', { fr: 'Unité' }],
+    ['a language that is a list', { fr: ['Unité'] }]
+  ])('reports texts of the deployment that are %s as invalid', (_, raw) => {
+    expect(loadConfig({ ...VALID_SOURCE, I18N_OVERRIDES: raw }).errors).toEqual(
+      [{ name: 'I18N_OVERRIDES', reason: 'invalid' }]
+    )
+  })
+
   it('freezes the configuration', () => {
     const { config } = loadConfig({
       ...VALID_SOURCE,

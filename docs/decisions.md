@@ -129,3 +129,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#731](https://github.com/linagora/twake-contacts-frontend/issues/731)), to be confirmed by chibenwa
 - Why: unknown books are not empty books: an empty state or "already up to date" misleads the user, and the page-wide error was cleared on the next navigation, leaving the failure without a trace nor a new attempt until a reload.
 - Scope: both, `fetchContacts` (`addressBooksFailed`) of @contacts/common; `ContactsPage`, `AddressBookPage` and `MergeContactsPage` of @contacts/private.
+
+## 2026-12-03, [Product] A deployment can replace texts of the product
+
+- Decision: the app loads an optional `i18n-overrides.js`, served next to `.env.js`, that sets `var I18N_OVERRIDES = { <lang>: { '<dotted key>': '<text>' } }`; `config.ts` reads it as the setting `I18N_OVERRIDES` (an object of objects, else the configuration error page names it) and the app and the configuration error page hand it to the `overrides` option of twake-i18n's `I18n`: each text replaces the text at that key of `common/src/locales/<lang>.json` for that language, a value that is not a string is left out with a console warning. Without the file, the product texts show. nginx serves it uncached, like `.env.js`, and so is its 404. The product keeps one wording (« Équipe »); a customer's own wording (« Unité ») is a file of its deployment, not a key of the product.
+- Decided by: Benoit Tellier, 2026-12-03, as in Twake Calendar, for a customer that names its teams after its units.
+- Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text. The merge lives in twake-i18n so that every Twake SPA offers the same file.
+- Scope: both, `config.ts` of @contacts/common; `App.tsx`, `ConfigErrorPage.tsx` and `bootstrap.tsx` of @contacts/private; `public/index.html`, `nginx.conf`, the Dockerfile, `public/i18n-overrides.example.js`, README; twake-i18n (linagora/cozy-libs).
