@@ -129,3 +129,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#731](https://github.com/linagora/twake-contacts-frontend/issues/731)), to be confirmed by chibenwa
 - Why: unknown books are not empty books: an empty state or "already up to date" misleads the user, and the page-wide error was cleared on the next navigation, leaving the failure without a trace nor a new attempt until a reload.
 - Scope: both, `fetchContacts` (`addressBooksFailed`) of @contacts/common; `ContactsPage`, `AddressBookPage` and `MergeContactsPage` of @contacts/private.
+
+## 2026-12-03, [Product] Merge pairs a collected contact with a personal contact sharing an email
+
+- Decision: duplicate detection scans the `collected` book alongside `default` and `personal` books, pairing a collected contact only with a personal contact (never another collected contact) and only when they share an email address. Merging such a group always keeps a personal contact (never the collected copy) and deletes the collected copy; audience checks for choosing the target book apply only among the personal copies.
+- Decided by: agent (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742)), following the proposal by Min Nguyen
+- Why: Twake Mail writes recipients into the `collected` book, which could leave a saved contact and its collected copy listed side by side under "My contacts", while the Merge page previously dropped `collected` before scanning.
+- Scope: @contacts/common (`mergeContactsUtils.ts`, `useDuplicateContacts.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`MergeContactsPage`).

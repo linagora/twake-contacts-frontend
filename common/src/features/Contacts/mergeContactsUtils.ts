@@ -3,6 +3,7 @@ import {
   isAudienceWithin,
   PRIVATE_AUDIENCE
 } from './bookAudience'
+import { COLLECTED_ADDRESS_BOOK_ID } from './constants'
 import { AddressBook, Contact, ContactSocialProfile } from './contactsTypes'
 import { JCalProperty } from './davTypes'
 import {
@@ -16,12 +17,18 @@ import {
 import { stripTel } from '@common/utils/normalizeIdentity'
 
 /**
- * Only personal books (the default book and user-created personal books) can
- * be deduplicated: DAB, shared/delegated, subscribed, and collected books
- * are excluded.
+ * Books scanned for deduplication: personal books (the default book and
+ * user-created personal books) plus the collected book, whose entries can be
+ * paired with personal contacts sharing an email. DAB, shared/delegated, and
+ * subscribed books are excluded.
  */
 export const isPersonalMergeableBook = (book: AddressBook): boolean =>
-  book.kind === 'default' || book.kind === 'personal'
+  book.kind === 'default' ||
+  book.kind === 'personal' ||
+  book.kind === 'collected'
+
+const isCollectedEntry = (entry: DuplicateContactEntry): boolean =>
+  entry.addressBookId === COLLECTED_ADDRESS_BOOK_ID
 
 const normalizePhone = (value: string): string =>
   stripTel(value).replace(/[\s\-().]/g, '')
@@ -112,10 +119,10 @@ const areRootsDismissed = (
 ): boolean => Boolean(dismissed.get(rootA)?.has(rootB))
 
 const createDisjointSet = (
-  size: number,
+  entries: DuplicateContactEntry[],
   dismissed: Map<number, Set<number>>
 ): DisjointSet => {
-  const parent = Array.from({ length: size }, (_, index) => index)
+  const parent = entries.map((_, index) => index)
   const sizes = parent.map(() => 1)
   const find = (i: number): number => {
     let current = i
@@ -159,15 +166,17 @@ const collectKeyedIndices = (
   const byPhone: KeyedIndex[] = []
   const byMatrixId: KeyedIndex[] = []
 
-  entries.forEach(({ contact }, index) => {
-    const name = normalizeName(contact.displayName)
-    if (name) byName.push({ key: name, index })
+  entries.forEach((entry, index) => {
+    const { contact } = entry
     pushNormalizedKeys(
       contact.emails,
       index,
       e => normalizeEmail(e.value),
       byEmail
     )
+    if (isCollectedEntry(entry)) return
+    const name = normalizeName(contact.displayName)
+    if (name) byName.push({ key: name, index })
     pushNormalizedKeys(
       contact.phones,
       index,
@@ -187,21 +196,31 @@ const collectKeyedIndices = (
 
 const unionEqualKeys = (
   items: KeyedIndex[],
-  union: DisjointSet['union']
+  union: DisjointSet['union'],
+  collected: boolean[]
 ): void => {
   if (items.length < 2) return
-  items.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  items.sort((a, b) => {
+    if (a.key !== b.key) return a.key < b.key ? -1 : 1
+    return Number(collected[a.index]) - Number(collected[b.index])
+  })
   let previousKey: string | undefined
   let representatives: number[] = []
   for (const { key, index } of items) {
+    if (key !== previousKey) {
+      representatives = []
+      previousKey = key
+    }
+    // Personal contacts come first for each key. Keep them as the only
+    // representatives so each collected contact needs its own direct match.
+    if (collected[index]) {
+      representatives.some(peer => union(peer, index))
+      continue
+    }
     // A rejected link can split contacts sharing a key into separate groups.
     // Try each still-separate group so the rejection does not mask new matches.
-    representatives =
-      key === previousKey
-        ? representatives.filter(peer => !union(peer, index))
-        : []
+    representatives = representatives.filter(peer => !union(peer, index))
     representatives.push(index)
-    previousKey = key
   }
 }
 
@@ -240,11 +259,12 @@ export function findDuplicateContactGroups(
   if (entries.length < 2) return []
 
   const { find, union } = createDisjointSet(
-    entries.length,
+    entries,
     dismissedDuplicatePairs(entries)
   )
+  const collected = entries.map(isCollectedEntry)
   for (const list of collectKeyedIndices(entries)) {
-    unionEqualKeys(list, union)
+    unionEqualKeys(list, union, collected)
   }
 
   return groupEntriesByRoot(entries, find)
@@ -280,17 +300,21 @@ const findMostCompleteIndex = (
 const findNarrowestAudienceIndices = (
   entries: DuplicateContactEntry[],
   audienceOf: (addressBookId: string) => BookAudience
-): number[] =>
-  entries
+): number[] => {
+  const personalEntries = entries.filter(entry => !isCollectedEntry(entry))
+  return entries
     .map((_, index) => index)
-    .filter(index =>
-      entries.every(other =>
-        isAudienceWithin(
-          audienceOf(entries[index].addressBookId),
-          audienceOf(other.addressBookId)
+    .filter(
+      index =>
+        !isCollectedEntry(entries[index]) &&
+        personalEntries.every(other =>
+          isAudienceWithin(
+            audienceOf(entries[index].addressBookId),
+            audienceOf(other.addressBookId)
+          )
         )
-      )
     )
+}
 
 const findTargetIndex = (
   entries: DuplicateContactEntry[],

@@ -4,7 +4,7 @@ import {
   isAudienceWithin,
   PRIVATE_AUDIENCE
 } from './bookAudience'
-import { DEFAULT_ADDRESS_BOOK_ID } from './constants'
+import { COLLECTED_ADDRESS_BOOK_ID, DEFAULT_ADDRESS_BOOK_ID } from './constants'
 import { Contact, RawAddressBook } from './contactsTypes'
 import { JCalProperty } from './davTypes'
 import {
@@ -684,7 +684,7 @@ describe('mergeContactsUtils', () => {
     expect(plan.updatedContact.phones).toEqual([{ type: 'home', value: '123' }])
   })
 
-  it('allows only default and personal books for deduplication', () => {
+  it('allows default, personal, and collected books for deduplication', () => {
     const books = classifyAddressBooks(
       {
         [DEFAULT_ADDRESS_BOOK_ID]: makeBook({
@@ -709,7 +709,11 @@ describe('mergeContactsUtils', () => {
       .filter(isPersonalMergeableBook)
       .map(book => book.id)
 
-    expect(mergeableIds).toEqual([DEFAULT_ADDRESS_BOOK_ID, 'personal1'])
+    expect(mergeableIds).toEqual([
+      DEFAULT_ADDRESS_BOOK_ID,
+      'personal1',
+      'collected'
+    ])
   })
 })
 
@@ -805,5 +809,175 @@ describe('isAudienceWithin', () => {
     expect(
       isAudienceWithin(shared, { isPublic: false, members: ['bob', 'eve'] })
     ).toBe(true)
+  })
+})
+
+describe('collected book deduplication', () => {
+  const personalPaul: DuplicateContactEntry = {
+    addressBookId: DEFAULT_ADDRESS_BOOK_ID,
+    contact: {
+      id: 'p1',
+      displayName: 'Paul Two',
+      emails: [{ type: null, value: 'paul2@external.test' }]
+    }
+  }
+  const collectedPaul: DuplicateContactEntry = {
+    addressBookId: COLLECTED_ADDRESS_BOOK_ID,
+    contact: {
+      id: 'c1',
+      displayName: 'paul2@external.test',
+      emails: [{ type: 'work', value: 'PAUL2@external.test' }],
+      phones: [{ type: 'cell', value: '+33600000001' }]
+    }
+  }
+
+  it('pairs a collected contact with a personal contact sharing an email', () => {
+    const groups = findDuplicateContactGroups([collectedPaul, personalPaul])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].entries).toEqual([collectedPaul, personalPaul])
+  })
+
+  it('never pairs two collected contacts together', () => {
+    const secondCollected: DuplicateContactEntry = {
+      addressBookId: COLLECTED_ADDRESS_BOOK_ID,
+      contact: {
+        id: 'c2',
+        displayName: 'paul2@external.test',
+        emails: [{ type: null, value: 'paul2@external.test' }]
+      }
+    }
+
+    expect(
+      findDuplicateContactGroups([collectedPaul, secondCollected])
+    ).toEqual([])
+  })
+
+  it('keeps a collected contact out of the deletion plan when its only match is another collected contact', () => {
+    const collectedWithExtraEmail: DuplicateContactEntry = {
+      ...collectedPaul,
+      contact: {
+        ...collectedPaul.contact,
+        emails: [
+          ...collectedPaul.contact.emails,
+          { type: null, value: 'z@external.test' }
+        ]
+      }
+    }
+    const collectedWithoutPersonalMatch: DuplicateContactEntry = {
+      addressBookId: COLLECTED_ADDRESS_BOOK_ID,
+      contact: {
+        id: 'c2',
+        displayName: 'z@external.test',
+        emails: [{ type: null, value: 'z@external.test' }]
+      }
+    }
+
+    const groups = findDuplicateContactGroups([
+      personalPaul,
+      collectedWithExtraEmail,
+      collectedWithoutPersonalMatch
+    ])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].entries).toEqual([personalPaul, collectedWithExtraEmail])
+    expect(buildMergedContactPlan(groups[0].entries).toDelete).toEqual([
+      { addressBookId: COLLECTED_ADDRESS_BOOK_ID, contactId: 'c1' }
+    ])
+  })
+
+  it('pairs each collected contact directly with a personal contact sharing the same email', () => {
+    const secondCollected: DuplicateContactEntry = {
+      ...collectedPaul,
+      contact: { ...collectedPaul.contact, id: 'c2' }
+    }
+
+    const groups = findDuplicateContactGroups([
+      collectedPaul,
+      secondCollected,
+      personalPaul
+    ])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].entries).toEqual([
+      collectedPaul,
+      secondCollected,
+      personalPaul
+    ])
+  })
+
+  it('does not pair a collected contact by name, phone, or Matrix ID alone', () => {
+    const personalByOtherFields: DuplicateContactEntry = {
+      addressBookId: DEFAULT_ADDRESS_BOOK_ID,
+      contact: {
+        id: 'p-other',
+        displayName: 'Paul Two',
+        emails: [{ type: null, value: 'different@external.test' }],
+        phones: [{ type: 'cell', value: '+33600000001' }],
+        socialProfiles: [{ type: 'matrix', value: '@paul:matrix.org' }]
+      }
+    }
+    const collectedByOtherFields: DuplicateContactEntry = {
+      addressBookId: COLLECTED_ADDRESS_BOOK_ID,
+      contact: {
+        id: 'c-other',
+        displayName: 'Paul Two',
+        emails: [{ type: null, value: 'paul2@external.test' }],
+        phones: [{ type: 'cell', value: '+33600000001' }],
+        socialProfiles: [{ type: 'matrix', value: '@paul:matrix.org' }]
+      }
+    }
+
+    expect(
+      findDuplicateContactGroups([
+        personalByOtherFields,
+        collectedByOtherFields
+      ])
+    ).toEqual([])
+  })
+
+  it('does not pair two collected contacts when their shared personal contact was dismissed with one', () => {
+    const secondCollected: DuplicateContactEntry = {
+      addressBookId: COLLECTED_ADDRESS_BOOK_ID,
+      contact: {
+        id: 'c2',
+        displayName: 'paul2@external.test',
+        emails: [{ type: null, value: 'paul2@external.test' }]
+      }
+    }
+    const dismissedPersonal: DuplicateContactEntry = {
+      ...personalPaul,
+      contact: {
+        ...personalPaul.contact,
+        passthroughProps: [
+          duplicateDismissalProperty(duplicateContactUrn(collectedPaul))
+        ]
+      }
+    }
+
+    const groups = findDuplicateContactGroups([
+      collectedPaul,
+      secondCollected,
+      dismissedPersonal
+    ])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].entries).toEqual([secondCollected, dismissedPersonal])
+  })
+
+  it('keeps the saved personal contact and deletes the collected copy, even if the personal book is shared', () => {
+    const sharedPersonal: DuplicateContactEntry = {
+      addressBookId: 'team',
+      contact: personalPaul.contact
+    }
+    const plan = buildMergedContactPlan(
+      [collectedPaul, sharedPersonal],
+      new Map([
+        ['team', { isPublic: false, members: ['bob'] }],
+        [COLLECTED_ADDRESS_BOOK_ID, PRIVATE_AUDIENCE]
+      ])
+    )
+
+    expect(plan.targetAddressBookId).toBe('team')
+    expect(plan.updatedContact.id).toBe('p1')
+    expect(plan.toDelete).toEqual([
+      { addressBookId: COLLECTED_ADDRESS_BOOK_ID, contactId: 'c1' }
+    ])
   })
 })
