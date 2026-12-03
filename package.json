@@ -42,7 +42,7 @@
     "twake-calendar-side-service": ">=2.4.7.7"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.5",
+    "@rsbuild/core": "^2.3.6",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-stylus": "^2.0.1",
     "@rsbuild/plugin-svgr": "^2.0.5",

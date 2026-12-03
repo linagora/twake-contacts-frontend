@@ -12,7 +12,7 @@
     "@linagora/twake-oidc": "^1.4.2",
     "@linagora/twake-utils": "^1.2.4",
     "@mui/material": "^9.6.0",
-    "@reduxjs/toolkit": "^2.15.0",
+    "@reduxjs/toolkit": "^2.16.0",
     "@sentry/react": "^11.20.0",
     "classnames": "^2.5.1",
     "date-fns": "^4.1.0",
