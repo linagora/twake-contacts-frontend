@@ -143,3 +143,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#752](https://github.com/linagora/twake-contacts-frontend/issues/752)), to be confirmed by chibenwa
 - Why: esn-sabre applies a `dav:share-resource` as a delta (sharees it does not list are untouched, unknown ones are created as accepted). Resending the cached list restored, with their old role, members revoked or downgraded since the cache was filled: a second action before the refresh, a failed refresh, or another administrator of the book.
 - Scope: desktop and mobile, `toShareeUpdates` of @contacts/common, `ShareAddressBookDialog` of @contacts/private.
+  
+## 2026-12-04, [Tech] An email is valid only with non-empty domain labels and at most 254 characters
+
+- Decision: `isValidEmail` rejects an address longer than 254 characters once trimmed (the RFC 5321 limit) and one whose domain has an empty label (`a@b..c`, `a@.b.c`, `a@b.c.`), which it accepted before; its regex leaves the input a single way to split, so the check runs in linear time.
+- Decided by: agent (PR for [#751](https://github.com/linagora/twake-contacts-frontend/issues/751)), to be confirmed by chibenwa
+- Why: the previous regex backtracked in quadratic time on a crafted EMAIL value of a card, freezing the edit form of that contact.
+- Scope: both, `isValidEmail` of @contacts/common, used by the contact form, the duplicate email warning and `UserAutocomplete` of @contacts/private.
