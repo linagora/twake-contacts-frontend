@@ -42,8 +42,8 @@ export const ContactTransferSnackbar: React.FC = () => {
         action={
           <>
             <Button
-              variant="text"
-              color="inherit"
+              variant="contained"
+              color="success"
               size="small"
               onClick={handleOpen}
             >
