@@ -19,8 +19,8 @@ import {
 import { AddressBookAccessLevel } from '@common/features/Contacts/davTypes'
 import { userData as UserDataType } from '@common/features/User/userDataTypes'
 import {
-  buildFullShareesList,
-  shareeKey
+  shareeKey,
+  toShareeUpdates
 } from '@common/features/Contacts/transformer/ContactsTransformer'
 import { toContactsErrorKey } from '@common/features/Contacts/contactsUtils'
 import { RejectedError } from '@common/utils/errorUtils'
@@ -48,7 +48,6 @@ const useAddressBookSharingState = (
   updatingMemberId: string | null
   setUpdatingMemberId: React.Dispatch<React.SetStateAction<string | null>>
   setRemovedIds: React.Dispatch<React.SetStateAction<string[]>>
-  invitedMembers: UserDataType[]
   activeInvitedMembers: UserDataType[]
   detailsError: string | null
   clearDetailsError: () => void
@@ -108,7 +107,6 @@ const useAddressBookSharingState = (
     updatingMemberId,
     setUpdatingMemberId,
     setRemovedIds,
-    invitedMembers,
     activeInvitedMembers,
     detailsError,
     clearDetailsError
@@ -118,7 +116,6 @@ const useAddressBookSharingState = (
 interface ExecuteShareUpdatesParams {
   userDataId: string | undefined
   bookId: string | undefined
-  invitedMembers: UserDataType[]
   dispatch: ReturnType<typeof useAppDispatch>
   updates: { userId: string; role: AddressBookAccessLevel; href: string }[]
   onSuccess?: () => void
@@ -136,7 +133,6 @@ type ShareOutcome =
 const executeShareUpdates = async ({
   userDataId,
   bookId,
-  invitedMembers,
   dispatch,
   updates,
   onSuccess,
@@ -148,7 +144,7 @@ const executeShareUpdates = async ({
   if (!userDataId || !bookId) return { status: 'skipped' }
   reportError(null)
 
-  const sharees = buildFullShareesList(userDataId, invitedMembers, updates)
+  const sharees = toShareeUpdates(userDataId, updates)
 
   try {
     await dispatch(
@@ -188,7 +184,6 @@ const executeShareUpdates = async ({
 interface HandleShareParams {
   userDataId: string | undefined
   bookId: string | undefined
-  invitedMembers: UserDataType[]
   dispatch: ReturnType<typeof useAppDispatch>
   setIsSharing: (s: boolean) => void
   setRemovedIds: React.Dispatch<React.SetStateAction<string[]>>
@@ -200,7 +195,6 @@ const createHandleShare =
   ({
     userDataId,
     bookId,
-    invitedMembers,
     dispatch,
     setIsSharing,
     setRemovedIds,
@@ -226,7 +220,6 @@ const createHandleShare =
     return executeShareUpdates({
       userDataId,
       bookId,
-      invitedMembers,
       dispatch,
       updates,
       // A member removed earlier in this dialog session must show up again
@@ -243,7 +236,6 @@ const createHandleShare =
 interface HandleUpdateMemberParams {
   userDataId: string | undefined
   bookId: string | undefined
-  invitedMembers: UserDataType[]
   dispatch: ReturnType<typeof useAppDispatch>
   setRemovedIds: React.Dispatch<React.SetStateAction<string[]>>
   setUpdatingMemberId: (id: string | null) => void
@@ -255,7 +247,6 @@ const createHandleUpdateMember =
   ({
     userDataId,
     bookId,
-    invitedMembers,
     dispatch,
     setRemovedIds,
     setUpdatingMemberId,
@@ -286,7 +277,6 @@ const createHandleUpdateMember =
     await executeShareUpdates({
       userDataId,
       bookId,
-      invitedMembers,
       dispatch,
       updates,
       onError: () => {
@@ -304,7 +294,6 @@ interface AddressBookSharingActionsParams {
   userData: { openpaasId?: string }
   book: { id?: string; invitedMembers?: UserDataType[] } | undefined
   dispatch: ReturnType<typeof useAppDispatch>
-  invitedMembers: UserDataType[]
   setIsSharing: (s: boolean) => void
   setUpdatingMemberId: (id: string | null) => void
   setRemovedIds: React.Dispatch<React.SetStateAction<string[]>>
@@ -316,7 +305,6 @@ const useAddressBookSharingActions = ({
   userData,
   book,
   dispatch,
-  invitedMembers,
   setIsSharing,
   setUpdatingMemberId,
   setRemovedIds,
@@ -337,7 +325,6 @@ const useAddressBookSharingActions = ({
       const handler = createHandleShare({
         userDataId: userData.openpaasId,
         bookId: book?.id,
-        invitedMembers,
         dispatch,
         setIsSharing,
         setRemovedIds,
@@ -349,7 +336,6 @@ const useAddressBookSharingActions = ({
     [
       userData.openpaasId,
       book?.id,
-      invitedMembers,
       dispatch,
       setIsSharing,
       setRemovedIds,
@@ -363,7 +349,6 @@ const useAddressBookSharingActions = ({
       const handler = createHandleUpdateMember({
         userDataId: userData.openpaasId,
         bookId: book?.id,
-        invitedMembers,
         dispatch,
         setRemovedIds,
         setUpdatingMemberId,
@@ -375,7 +360,6 @@ const useAddressBookSharingActions = ({
     [
       userData.openpaasId,
       book?.id,
-      invitedMembers,
       dispatch,
       setRemovedIds,
       setUpdatingMemberId,
@@ -406,7 +390,6 @@ export const ShareAddressBookDialog: React.FC<ShareAddressBookDialogProps> = ({
     updatingMemberId,
     setUpdatingMemberId,
     setRemovedIds,
-    invitedMembers,
     activeInvitedMembers,
     detailsError,
     clearDetailsError
@@ -419,7 +402,6 @@ export const ShareAddressBookDialog: React.FC<ShareAddressBookDialogProps> = ({
     userData,
     book,
     dispatch,
-    invitedMembers,
     setIsSharing,
     setUpdatingMemberId,
     setRemovedIds,

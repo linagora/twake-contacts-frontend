@@ -136,3 +136,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#748](https://github.com/linagora/twake-contacts-frontend/issues/748)), to be confirmed by chibenwa
 - Why: `dab` and `domain-members` are distinct books on esn-sabre: an empty `dab` gave a count of 0 that marked the listing complete before any contact was fetched, and a missing `dab` hid the domain book from the sidebar.
 - Scope: desktop and mobile, `fetchDomainAddressBooks` of @contacts/common.
+
+## 2026-12-04, [Architecture] A share change sends the changed sharees only
+
+- Decision: inviting, changing a role or removing a member in the share dialog sends, in its `dav:share-resource`, the sharees of that change only; the cached members and the synthetic owner entry are no longer sent.
+- Decided by: agent (PR for [#752](https://github.com/linagora/twake-contacts-frontend/issues/752)), to be confirmed by chibenwa
+- Why: esn-sabre applies a `dav:share-resource` as a delta (sharees it does not list are untouched, unknown ones are created as accepted). Resending the cached list restored, with their old role, members revoked or downgraded since the cache was filled: a second action before the refresh, a failed refresh, or another administrator of the book.
+- Scope: desktop and mobile, `toShareeUpdates` of @contacts/common, `ShareAddressBookDialog` of @contacts/private.
