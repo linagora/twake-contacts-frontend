@@ -1810,6 +1810,21 @@ describe('fetchAddressBooks', () => {
     expect((await fetchDomainBook())?.contactsCount).toBe(12)
   })
 
+  it('reads the domain book from domain-members, where its contacts are listed', async () => {
+    domainBook(12)
+
+    await fetchDomainBook()
+
+    expect(api).toHaveBeenCalledWith(
+      'dav/addressbooks/domain-1/domain-members.json',
+      expect.objectContaining({ method: 'PROPFIND' })
+    )
+    expect(api).not.toHaveBeenCalledWith(
+      expect.stringContaining('/dab'),
+      expect.anything()
+    )
+  })
+
   it.each(['12', 1.5, -1])(
     'reads a malformed count %p of the domain book as unknown',
     async numberOfContacts => {

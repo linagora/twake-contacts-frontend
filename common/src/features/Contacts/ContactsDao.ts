@@ -231,10 +231,12 @@ async function fetchDomainAddressBooks(
   await Promise.all(
     domains.map(async domain => {
       try {
+        // read from domain-members, the book its contacts are listed from:
+        // dab is a distinct book, whose count and existence say nothing of it
         const response = api(
           bookJsonPath({
             userId: domain.domainId,
-            bookId: DOMAIN_ADDRESS_BOOK_ID
+            bookId: toServerBookId(DOMAIN_ADDRESS_BOOK_ID)
           }),
           {
             method: 'PROPFIND',

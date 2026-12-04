@@ -129,3 +129,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#731](https://github.com/linagora/twake-contacts-frontend/issues/731)), to be confirmed by chibenwa
 - Why: unknown books are not empty books: an empty state or "already up to date" misleads the user, and the page-wide error was cleared on the next navigation, leaving the failure without a trace nor a new attempt until a reload.
 - Scope: both, `fetchContacts` (`addressBooksFailed`) of @contacts/common; `ContactsPage`, `AddressBookPage` and `MergeContactsPage` of @contacts/private.
+
+## 2026-12-04, [Architecture] The domain book is read from domain-members only
+
+- Decision: the metadata of the domain book (name, ACL, contacts count) is read by a PROPFIND on `domain-members`, the book its contacts are listed from; the server book `dab` is never requested. The book keeps the id `dab` in the store.
+- Decided by: agent (PR for [#748](https://github.com/linagora/twake-contacts-frontend/issues/748)), to be confirmed by chibenwa
+- Why: `dab` and `domain-members` are distinct books on esn-sabre: an empty `dab` gave a count of 0 that marked the listing complete before any contact was fetched, and a missing `dab` hid the domain book from the sidebar.
+- Scope: desktop and mobile, `fetchDomainAddressBooks` of @contacts/common.

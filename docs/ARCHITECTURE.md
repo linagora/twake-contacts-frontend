@@ -36,7 +36,8 @@ boundaries are enforced by `rs lint` (see [`rstack.config.mjs`](../rstack.config
 
 - `addressBooks`: the books keyed by book id, each holding the contacts loaded
   so far in no particular order. The domain book is stored as `dab` while the
-  backend calls its contacts `domain-members`. A shared book keeps the id of
+  backend calls it `domain-members`: its metadata and its contacts are both
+  read from `domain-members`, never from the server book `dab`. A shared book keeps the id of
   the user it is read from in `userId`.
 - `listings`: the sorted lists shown by the views, keyed by
   `ALL_CONTACTS_LISTING` (`all`, the "My contacts" view) or by book id. A
