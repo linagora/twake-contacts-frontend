@@ -4,13 +4,12 @@ import {
   DavContactItem,
   JCalProperty
 } from '../davTypes'
-import { userData } from '../../User/userDataTypes'
 import { Contact } from '../contactsTypes'
 import {
-  buildFullShareesList,
   denormalizeContact,
   normalizeAddressBook,
-  normalizeContact
+  normalizeContact,
+  toShareeUpdates
 } from './ContactsTransformer'
 
 describe('TEL value type round trip', () => {
@@ -459,75 +458,17 @@ describe('normalizeAddressBook', () => {
   })
 })
 
-describe('buildFullShareesList', () => {
-  const member = (
-    openpaasId: string,
-    role: AddressBookAccessLevel
-  ): userData => ({
-    openpaasId,
-    role,
-    email: `${openpaasId}@example.com`,
-    name: openpaasId,
-    family_name: '',
-    given_name: '',
-    sid: '',
-    sub: ''
-  })
-
-  const ownerEntry = {
-    userId: 'alice',
-    access: AddressBookAccessLevel.Owner,
-    href: 'principals/users/alice'
-  }
-
-  it('keeps the owner entry when the owner is invited', () => {
-    const sharees = buildFullShareesList(
-      'alice',
-      [member('bob', AddressBookAccessLevel.Viewer)],
-      [
-        {
-          userId: 'alice',
-          role: AddressBookAccessLevel.Viewer,
-          href: 'mailto:alice@example.com'
-        }
-      ]
-    )
-
-    expect(sharees).toEqual([
-      ownerEntry,
+describe('toShareeUpdates', () => {
+  it('sends the changed sharees only', () => {
+    const sharees = toShareeUpdates('alice', [
       {
         userId: 'bob',
-        access: AddressBookAccessLevel.Viewer,
+        role: AddressBookAccessLevel.Editor,
         href: 'mailto:bob@example.com'
       }
     ])
-  })
-
-  it('keeps the owner entry when the owner is listed among the members', () => {
-    const sharees = buildFullShareesList(
-      'alice',
-      [member('alice', AddressBookAccessLevel.Owner)],
-      []
-    )
-
-    expect(sharees).toEqual([ownerEntry])
-  })
-
-  it('applies the updates of the other users', () => {
-    const sharees = buildFullShareesList(
-      'alice',
-      [member('bob', AddressBookAccessLevel.Viewer)],
-      [
-        {
-          userId: 'bob',
-          role: AddressBookAccessLevel.Editor,
-          href: 'mailto:bob@example.com'
-        }
-      ]
-    )
 
     expect(sharees).toEqual([
-      ownerEntry,
       {
         userId: 'bob',
         access: AddressBookAccessLevel.Editor,
@@ -536,27 +477,40 @@ describe('buildFullShareesList', () => {
     ])
   })
 
-  it('keys an external member, without a user id, by its href', () => {
-    const external: userData = {
-      ...member('ext', AddressBookAccessLevel.Viewer),
-      openpaasId: undefined,
-      href: 'mailto:ext@example.com'
-    }
+  it('never shares with the user themselves', () => {
+    const sharees = toShareeUpdates('alice', [
+      {
+        userId: 'alice',
+        role: AddressBookAccessLevel.Viewer,
+        href: 'mailto:alice@example.com'
+      }
+    ])
 
-    const sharees = buildFullShareesList(
-      'alice',
-      [external],
-      [
+    expect(sharees).toEqual([])
+  })
+
+  it('sends nothing without a user', () => {
+    expect(
+      toShareeUpdates(undefined, [
         {
-          userId: 'mailto:ext@example.com',
-          role: AddressBookAccessLevel.None,
-          href: 'mailto:ext@example.com'
+          userId: 'bob',
+          role: AddressBookAccessLevel.Viewer,
+          href: 'mailto:bob@example.com'
         }
-      ]
-    )
+      ])
+    ).toEqual([])
+  })
+
+  it('keys an external sharee, without a user id, by its href', () => {
+    const sharees = toShareeUpdates('alice', [
+      {
+        userId: 'mailto:ext@example.com',
+        role: AddressBookAccessLevel.None,
+        href: 'mailto:ext@example.com'
+      }
+    ])
 
     expect(sharees).toEqual([
-      ownerEntry,
       {
         userId: 'mailto:ext@example.com',
         access: AddressBookAccessLevel.None,

@@ -1038,41 +1038,19 @@ export function denormalizeContact(contact: Contact): JCalCard {
 export const shareeKey = (member: UserDataType): string | undefined =>
   member.openpaasId || member.href || undefined
 
-export const buildFullShareesList = (
+/**
+ * The sharees sent to the server: the changes only. esn-sabre applies a
+ * `dav:share-resource` as a delta and leaves the sharees it does not list
+ * untouched, so resending the cached members would restore the roles they had
+ * when the cache was filled, even revoked ones. The user cannot share with
+ * themselves.
+ */
+export const toShareeUpdates = (
   userDataId: string | undefined,
-  invitedMembers: UserDataType[],
   updates: { userId: string; role: AddressBookAccessLevel; href: string }[]
-): { userId: string; access: AddressBookAccessLevel; href: string }[] => {
-  if (!userDataId) return []
-  const shareesMap = new Map<
-    string,
-    { role: AddressBookAccessLevel; href: string }
-  >()
-
-  shareesMap.set(userDataId, {
-    role: AddressBookAccessLevel.Owner,
-    href: `principals/users/${userDataId}`
-  })
-
-  // the owner entry must never be overwritten, whatever the members or updates say
-  invitedMembers.forEach(m => {
-    const key = shareeKey(m)
-    if (!key || key === userDataId) return
-    shareesMap.set(key, {
-      role: m.role ?? AddressBookAccessLevel.Viewer,
-      href: m.href || `mailto:${m.email}`
-    })
-  })
-
-  updates
-    .filter(u => u.userId !== userDataId)
-    .forEach(u => {
-      shareesMap.set(u.userId, { role: u.role, href: u.href })
-    })
-
-  return Array.from(shareesMap.entries()).map(([userId, data]) => ({
-    userId,
-    access: data.role,
-    href: data.href
-  }))
-}
+): { userId: string; access: AddressBookAccessLevel; href: string }[] =>
+  userDataId
+    ? updates
+        .filter(u => u.userId !== userDataId)
+        .map(({ userId, role, href }) => ({ userId, access: role, href }))
+    : []

@@ -361,6 +361,80 @@ describe('ShareAddressBookDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('does not give a removed member back when another role changes before the refresh', async () => {
+    const user = userEvent.setup()
+    const carol = {
+      openpaasId: 'carol',
+      name: 'carol carol',
+      email: 'carol@open-paas.org',
+      role: AddressBookAccessLevel.Viewer
+    } as userData
+    mockedFetchDetails
+      .mockResolvedValueOnce({ members: [bob, carol], isPublic: false })
+      .mockReturnValue(new Promise(() => undefined))
+    mockedUpdateShares.mockResolvedValue(undefined)
+    renderDialog()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove bob bob' })
+    )
+    await waitFor(() => expect(mockedUpdateShares).toHaveBeenCalledTimes(1))
+    await user.click(
+      screen.getByRole('button', { name: 'Role of carol carol' })
+    )
+    await user.click(
+      within(screen.getByRole('menu')).getByRole('menuitemradio', {
+        name: 'Editor'
+      })
+    )
+
+    await waitFor(() => expect(mockedUpdateShares).toHaveBeenCalledTimes(2))
+    expect(mockedUpdateShares).toHaveBeenNthCalledWith(1, 'alice', 'book1', [
+      {
+        userId: 'bob',
+        access: AddressBookAccessLevel.None,
+        href: 'mailto:bob@open-paas.org'
+      }
+    ])
+    expect(mockedUpdateShares).toHaveBeenNthCalledWith(2, 'alice', 'book1', [
+      {
+        userId: 'carol',
+        access: AddressBookAccessLevel.Editor,
+        href: 'mailto:carol@open-paas.org'
+      }
+    ])
+  })
+
+  it('does not give a removed member back when the refresh after the removal fails', async () => {
+    const user = userEvent.setup()
+    mockedFetchDetails
+      .mockResolvedValueOnce({ members: [bob], isPublic: false })
+      .mockRejectedValue(new Error('Bad Gateway'))
+    mockedUpdateShares.mockResolvedValue(undefined)
+    mockedSearchUsers.mockResolvedValue([
+      {
+        id: 'carol',
+        firstname: 'carol',
+        lastname: 'carol',
+        emails: ['carol@open-paas.org']
+      }
+    ])
+    renderDialog()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove bob bob' })
+    )
+    await waitFor(() => expect(mockedFetchDetails).toHaveBeenCalledTimes(2))
+    await user.type(screen.getByPlaceholderText('Add contacts'), 'carol')
+    await waitFor(() => expect(mockedSearchUsers).toHaveBeenCalled())
+    await user.click(await screen.findByText('carol@open-paas.org'))
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(mockedUpdateShares).toHaveBeenCalledTimes(2))
+    const sharees = mockedUpdateShares.mock.calls[1][2]
+    expect(sharees.map(s => s.userId)).toEqual(['carol'])
+  })
+
   it('removes an external member, invited by its email without a user id', async () => {
     const user = userEvent.setup()
     const external = {
@@ -380,17 +454,13 @@ describe('ShareAddressBookDialog', () => {
     )
 
     await waitFor(() =>
-      expect(mockedUpdateShares).toHaveBeenCalledWith(
-        'alice',
-        'book1',
-        expect.arrayContaining([
-          {
-            userId: 'mailto:ext@x.example',
-            access: AddressBookAccessLevel.None,
-            href: 'mailto:ext@x.example'
-          }
-        ])
-      )
+      expect(mockedUpdateShares).toHaveBeenCalledWith('alice', 'book1', [
+        {
+          userId: 'mailto:ext@x.example',
+          access: AddressBookAccessLevel.None,
+          href: 'mailto:ext@x.example'
+        }
+      ])
     )
     expect(screen.queryByText('ext@x.example')).not.toBeInTheDocument()
   })
