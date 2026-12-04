@@ -203,7 +203,8 @@ survive navigation without reload, and a reload signs in again through the SSO.
 
 ## Runtime configuration
 
-The image reads its configuration at runtime from `.env.js` and `appList.js`,
+The image reads its configuration at runtime from `.env.js`, `appList.js` and
+the optional `i18n-overrides.js` (texts of the deployment),
 loaded by [`public/index.html`](../public/index.html) as globals declared in
 [`window.d.ts`](../common/src/window.d.ts) (see
 [ADR 0003](adr/0003-runtime-configuration-through-env-js.md)). The variables are

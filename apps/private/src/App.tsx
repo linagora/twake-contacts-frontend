@@ -41,6 +41,7 @@ export default function App(): React.JSX.Element {
         dictRequire={(lang: keyof typeof locale) => locale[lang]}
         lang={lang}
         locales={dateLocales}
+        overrides={config.I18N_OVERRIDES}
       >
         <Stack className="u-h-100">
           <ErrorBoundary
