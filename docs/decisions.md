@@ -136,3 +136,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#748](https://github.com/linagora/twake-contacts-frontend/issues/748)), to be confirmed by chibenwa
 - Why: `dab` and `domain-members` are distinct books on esn-sabre: an empty `dab` gave a count of 0 that marked the listing complete before any contact was fetched, and a missing `dab` hid the domain book from the sidebar.
 - Scope: desktop and mobile, `fetchDomainAddressBooks` of @contacts/common.
+
+## 2026-12-04, [Tech] An email is valid only with non-empty domain labels and at most 254 characters
+
+- Decision: `isValidEmail` rejects an address longer than 254 characters once trimmed (the RFC 5321 limit) and one whose domain has an empty label (`a@b..c`, `a@.b.c`, `a@b.c.`), which it accepted before; its regex leaves the input a single way to split, so the check runs in linear time.
+- Decided by: agent (PR for [#751](https://github.com/linagora/twake-contacts-frontend/issues/751)), to be confirmed by chibenwa
+- Why: the previous regex backtracked in quadratic time on a crafted EMAIL value of a card, freezing the edit form of that contact.
+- Scope: both, `isValidEmail` of @contacts/common, used by the contact form, the duplicate email warning and `UserAutocomplete` of @contacts/private.
