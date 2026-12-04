@@ -12,7 +12,11 @@ import {
   DEFAULT_ADDRESS_BOOK_ID,
   DEFAULT_CONTACT_SORT
 } from '@common/features/Contacts/constants'
-import { Contact, ContactsState } from '@common/features/Contacts/contactsTypes'
+import {
+  AddressBook,
+  Contact,
+  ContactsState
+} from '@common/features/Contacts/contactsTypes'
 import { JCalProperty } from '@common/features/Contacts/davTypes'
 import { duplicateDismissalProperty } from '@common/features/Contacts/duplicateDismissals'
 import {
@@ -66,7 +70,11 @@ function confirmMergeAll(): void {
 }
 
 function renderMergePage(
-  contactsOverrides: Partial<ContactsState> = {}
+  contactsOverrides: Partial<ContactsState> = {},
+  extraBooks: Record<
+    string,
+    Omit<AddressBook, 'kind' | 'capabilities'> & { contacts?: Contact[] }
+  > = {}
 ): ReturnType<typeof render> {
   const store = setupStore({
     user: { userData: { openpaasId: 'u1' } } as UserState,
@@ -110,7 +118,8 @@ function renderMergePage(
             acl: [],
             canWrite: true,
             contacts: []
-          }
+          },
+          ...extraBooks
         },
         'u1'
       ),
@@ -897,6 +906,86 @@ describe('MergeContactsPage', () => {
       'personal1',
       'c3',
       '"c3-v1"'
+    )
+  })
+
+  it('offers a saved contact and a collected contact sharing an email, and keeps the saved contact on merge', async () => {
+    mockFetchContactsPage.mockImplementation((_userId, book) => {
+      if (book?.id === DEFAULT_ADDRESS_BOOK_ID) {
+        return Promise.resolve({
+          entries: [
+            {
+              addressBookId: DEFAULT_ADDRESS_BOOK_ID,
+              contact: {
+                id: 'saved-paul',
+                displayName: 'Paul Two',
+                emails: [{ type: null, value: 'paul2@external.test' }]
+              }
+            }
+          ],
+          next: null
+        })
+      }
+      if (book?.id === 'collected') {
+        return Promise.resolve({
+          entries: [
+            {
+              addressBookId: 'collected',
+              contact: {
+                id: 'collected-paul',
+                displayName: 'paul2@external.test',
+                emails: [{ type: 'work', value: 'paul2@external.test' }],
+                phones: [{ type: 'cell', value: '+33600000001' }]
+              }
+            }
+          ],
+          next: null
+        })
+      }
+      return Promise.resolve({ entries: [], next: null })
+    })
+
+    renderMergePage(
+      {},
+      {
+        collected: {
+          id: 'collected',
+          userId: 'u1',
+          name: 'Collected',
+          contactsCount: 0,
+          acl: [],
+          canWrite: true,
+          contacts: []
+        }
+      }
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Merge duplicates (1)' })
+      ).toBeInTheDocument()
+    })
+    expect(screen.getByText('Paul Two')).toBeInTheDocument()
+    expect(screen.getByText('Collected')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
+
+    await screen.findByText('Contacts merged')
+    expect(mockSaveContact).toHaveBeenCalledWith(
+      'u1',
+      DEFAULT_ADDRESS_BOOK_ID,
+      expect.objectContaining({
+        id: 'saved-paul',
+        displayName: 'Paul Two',
+        etag: '"saved-paul-v1"'
+      }),
+      'update'
+    )
+    expect(mockDeleteContact).toHaveBeenCalledWith(
+      'u1',
+      'collected',
+      'collected-paul',
+      '"collected-paul-v1"'
     )
   })
 })

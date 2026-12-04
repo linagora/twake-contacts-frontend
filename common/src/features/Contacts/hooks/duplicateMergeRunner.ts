@@ -6,6 +6,7 @@ import {
   fetchContactForMerge,
   fetchContactsPage
 } from '../ContactsDao'
+import { COLLECTED_ADDRESS_BOOK_ID } from '../constants'
 import { deleteContact, updateContact } from '../ContactsSlice'
 import { AddressBook, Contact } from '../contactsTypes'
 import {
@@ -105,7 +106,13 @@ async function fetchGroupAudiences(
   snapshots: ContactSnapshot[],
   books: AddressBook[]
 ): Promise<Map<string, BookAudience>> {
-  const bookIds = [...new Set(snapshots.map(entry => entry.addressBookId))]
+  const bookIds = [
+    ...new Set(
+      snapshots
+        .map(entry => entry.addressBookId)
+        .filter(id => id !== COLLECTED_ADDRESS_BOOK_ID)
+    )
+  ]
   if (bookIds.length < 2) return new Map()
   const audiences = await Promise.all(
     bookIds.map(
