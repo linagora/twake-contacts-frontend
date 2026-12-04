@@ -318,7 +318,7 @@ export const ContactsPage: React.FC = () => {
           createBookModal.open()
         }}
       />
-      <Main id={MAIN_CONTENT_ID} tabIndex={-1}>
+      <Main id={MAIN_CONTENT_ID} tabIndex={-1} className="u-h-100">
         {/* Content forces role="main": the <main> of Main is the only landmark */}
         <Content className="u-p-1" role={undefined}>
           <MobileTopBar
