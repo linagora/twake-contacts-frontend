@@ -2,7 +2,8 @@ import { define } from 'rstack'
 import fmt from 'rslint-config-cozy-app/fmt'
 import react from 'rslint-config-cozy-app/react'
 
-// The window globals of .env.js, appList.js and index.html (CONFIG_SCHEMA)
+// The window globals of .env.js, appList.js, i18n-overrides.js and index.html
+// (CONFIG_SCHEMA)
 const RUNTIME_SETTINGS = [
   'SSO_BASE_URL',
   'SSO_CLIENT_ID',
@@ -21,6 +22,7 @@ const RUNTIME_SETTINGS = [
   'WORKPLACE_FQDN_FALLBACK',
   'SUPPORT_URL',
   'appList',
+  'I18N_OVERRIDES',
   'SENTRY_DSN',
   'SENTRY_ENVIRONMENT',
   'APP_VERSION',

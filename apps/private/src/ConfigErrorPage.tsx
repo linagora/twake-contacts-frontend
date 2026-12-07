@@ -1,4 +1,4 @@
-import type { ConfigError } from '@common/config'
+import type { ConfigError, I18nOverrides } from '@common/config'
 import { Stack, TwakeMuiThemeProvider, Typography } from '@linagora/twake-mui'
 import I18n, { useI18n } from 'twake-i18n'
 import { dateLocales, isValidLanguage, locale } from './i18n'
@@ -11,6 +11,7 @@ const REASON_KEYS: Record<ConfigError['reason'], string> = {
 interface ConfigErrorPageProps {
   readonly errors: readonly ConfigError[]
   readonly lang: string | null | undefined
+  readonly overrides?: I18nOverrides
 }
 
 function ConfigErrorList({
@@ -35,7 +36,8 @@ function ConfigErrorList({
 /** Shown instead of the app when the runtime configuration is not valid. */
 export function ConfigErrorPage({
   errors,
-  lang
+  lang,
+  overrides
 }: ConfigErrorPageProps): React.JSX.Element {
   return (
     <TwakeMuiThemeProvider>
@@ -43,6 +45,7 @@ export function ConfigErrorPage({
         dictRequire={(language: keyof typeof locale) => locale[language]}
         lang={isValidLanguage(lang) ? lang : 'en'}
         locales={dateLocales}
+        overrides={overrides}
       >
         <ConfigErrorList errors={errors} />
       </I18n>

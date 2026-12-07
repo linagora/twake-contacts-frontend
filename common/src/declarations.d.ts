@@ -22,6 +22,9 @@ declare module 'twake-i18n' {
     dictRequire(lang: string): unknown
     locales?: Record<string, unknown>
     defaultLang?: string
+    // Per language, texts keyed by dotted path (or nested), applied over the
+    // dictionary
+    overrides?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
     children?: import('react').ReactNode
   }
   const I18n: import('react').ComponentType<I18nProps>
