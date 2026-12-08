@@ -19,9 +19,9 @@ import {
 import { useI18n } from 'twake-i18n'
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
+import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
-import { openMailComposer } from '@common/utils/mailSpaUrl'
 
 interface ContactRowDropdownMenuProps {
   contact: Contact
@@ -62,6 +62,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
+  const { composeMail } = useMailComposer()
 
   const firstEmail = getFirstEmail(contact)
   const chatTarget = getChatTarget(contact)
@@ -70,7 +71,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
     onClose()
     if (!firstEmail) return
 
-    openMailComposer(firstEmail, { workplaceFqdn })
+    composeMail(firstEmail)
   }
 
   const handleOpenChat = (): void => {

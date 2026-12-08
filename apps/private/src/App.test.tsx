@@ -63,6 +63,10 @@ const TeamColumn = (): React.JSX.Element => {
     </>
   )
 }
+vi.mock('@common/features/MailComposer/MailComposerProvider', () => ({
+  MailComposerProvider: ({ children }: { children: React.ReactNode }) =>
+    children
+}))
 vi.mock('./AppRoutes', () => ({
   AppRoutes: () => (
     <div data-testid="routes">

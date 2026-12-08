@@ -1,0 +1,145 @@
+import { config } from '@common/config'
+import { openMailComposer } from '@common/utils/mailSpaUrl'
+import type { Sdk } from '@linagora/twake-sdk'
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  useBreakpoints
+} from '@linagora/twake-mui'
+import { useEffect, useRef, useState } from 'react'
+import { useI18n } from 'twake-i18n'
+import {
+  computeMailComposeOutcome,
+  MAIL_COMPOSE_READY_TIMEOUT_MS,
+  startMailCompose,
+  type MailComposeOutcome
+} from './mailComposeIntent'
+
+interface MailComposerDialogProps {
+  sdk: Sdk
+  to: string
+  workplaceFqdn?: string
+  onClose: (outcome: MailComposeOutcome) => void
+}
+
+/**
+ * loading: the dialog opens blank, Twake Mail loading in it hidden, so that
+ * no loading screen shows; ready: the composer shows
+ */
+type ComposerStatus = 'loading' | 'ready' | 'failed'
+
+export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
+  sdk,
+  to,
+  workplaceFqdn,
+  onClose
+}) => {
+  const { t } = useI18n()
+  const { isMobile } = useBreakpoints()
+  // The dialog mounts its content after its first render: wait for the node
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const [status, setStatus] = useState<ComposerStatus>('loading')
+  // Twake Mail draws its own close button, which saves the draft
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    if (!container) return
+    let isActive = true
+    const started = startMailCompose(sdk, container, {
+      to: [to],
+      frameTitle: t('contacts.mailComposer.frameTitle'),
+      events: {
+        onReadyToUse: () => {
+          clearTimeout(timer)
+          if (isActive) setStatus('ready')
+        },
+        onHideCross: () => {},
+        onShowCross: () => {}
+      }
+    })
+    const fail = (): void => {
+      clearTimeout(timer)
+      if (!isActive) return
+      isActive = false
+      started.stop()
+      setStatus('failed')
+    }
+    const timer = setTimeout(fail, MAIL_COMPOSE_READY_TIMEOUT_MS)
+    const wait = async (): Promise<void> => {
+      try {
+        const result = await started
+        clearTimeout(timer)
+        if (isActive) onCloseRef.current(computeMailComposeOutcome(result))
+      } catch {
+        fail()
+      }
+    }
+    void wait()
+    return (): void => {
+      isActive = false
+      clearTimeout(timer)
+      started.stop()
+    }
+    // The title of the frame is read once, when it is made
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [container, sdk, to])
+
+  const handleCancel = (): void => onClose('cancelled')
+
+  const handleOpenInNewTab = (): void => {
+    openMailComposer(to, { workplaceFqdn })
+    onClose('cancelled')
+  }
+
+  const isFailed = status === 'failed'
+
+  return (
+    <Dialog
+      open
+      onClose={handleCancel}
+      // On desktop the composer is wider (800px) than tall (32rem), the height
+      // capped to the window by MUI; on mobile it fills the screen
+      size={isFailed ? 'medium' : 'large'}
+      fullScreen={isMobile && !isFailed}
+      slotProps={{
+        paper: { className: isFailed || isMobile ? '' : 'u-h-6' }
+      }}
+    >
+      <DialogTitle
+        className={isFailed ? 'dialogTitleWithClose' : 'u-visuallyhidden'}
+      >
+        {t('contacts.mailComposer.title')}
+      </DialogTitle>
+      {isFailed && (
+        <>
+          <DialogContent>
+            <DialogContentText>
+              {t('contacts.mailComposer.unavailable')}
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button variant="outlined" onClick={handleCancel}>
+              {t('contacts.form.close')}
+            </Button>
+            {config.MAIL_SPA_URL && (
+              <Button variant="contained" onClick={handleOpenInNewTab}>
+                {t('contacts.mailComposer.openInNewTab')}
+              </Button>
+            )}
+          </DialogActions>
+        </>
+      )}
+      <Box
+        ref={setContainer}
+        data-testid="mail-composer-frame"
+        className={`u-flex u-flex-auto u-ov-hidden${status === 'ready' ? '' : ' u-hide'}`}
+      />
+    </Dialog>
+  )
+}

@@ -224,6 +224,14 @@
         "note": "Nota"
       },
       "loadError": "Impossibile caricare i contatti per la deduplicazione."
+    },
+    "mailComposer": {
+      "title": "Nuova email",
+      "frameTitle": "Twake Mail",
+      "unavailable": "Impossibile aprire Twake Mail qui.",
+      "openInNewTab": "Apri Twake Mail in una nuova scheda",
+      "sent": "Email inviata",
+      "draft": "Email salvata nelle bozze"
     }
   },
   "error": {

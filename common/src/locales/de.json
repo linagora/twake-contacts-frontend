@@ -224,6 +224,14 @@
         "note": "Notiz"
       },
       "loadError": "Kontakte konnten für die Duplikatsuche nicht geladen werden."
+    },
+    "mailComposer": {
+      "title": "Neue E-Mail",
+      "frameTitle": "Twake Mail",
+      "unavailable": "Twake Mail konnte hier nicht geöffnet werden.",
+      "openInNewTab": "Twake Mail in einem neuen Tab öffnen",
+      "sent": "E-Mail gesendet",
+      "draft": "E-Mail in den Entwürfen gespeichert"
     }
   },
   "error": {

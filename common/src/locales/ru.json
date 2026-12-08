@@ -224,6 +224,14 @@
         "note": "Заметка"
       },
       "loadError": "Не удалось загрузить контакты для поиска дубликатов."
+    },
+    "mailComposer": {
+      "title": "Новое письмо",
+      "frameTitle": "Twake Mail",
+      "unavailable": "Не удалось открыть Twake Mail здесь.",
+      "openInNewTab": "Открыть Twake Mail в новой вкладке",
+      "sent": "Письмо отправлено",
+      "draft": "Письмо сохранено в черновиках"
     }
   },
   "error": {
