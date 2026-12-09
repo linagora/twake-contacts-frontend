@@ -157,3 +157,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier, 2026-12-03, as in Twake Calendar, for a customer that names its teams after its units.
 - Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text. The merge lives in twake-i18n so that every Twake SPA offers the same file.
 - Scope: both, `config.ts` of @contacts/common; `App.tsx`, `ConfigErrorPage.tsx` and `bootstrap.tsx` of @contacts/private; `public/index.html`, `nginx.conf`, the Dockerfile, `public/i18n-overrides.example.js`, README; twake-i18n (linagora/cozy-libs).
+
+## 2026-12-09, [UI] The German "Shared with me" tab reads « Mit mir geteilt »
+
+- Decision: `contacts.tabs.shared` reads « Mit mir geteilt » in `de.json`, the wording of [#270](https://github.com/linagora/twake-contacts-frontend/issues/270), which a conflict resolution in #288 had reverted to « Mir mitgeteilt » ("told to me"); `locales.test.ts` now pins it.
+- Decided by: agent (PR for [#765](https://github.com/linagora/twake-contacts-frontend/issues/765)), to be confirmed by chibenwa
+- Why: « Mir mitgeteilt » means "told to me", not "shared with me"; the locale tests compared keys and placeholders only, so they could not catch the revert.
+- Scope: both, `common/src/locales/de.json` and `locales.test.ts` of @contacts/common.

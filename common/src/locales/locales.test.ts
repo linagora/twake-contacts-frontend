@@ -75,3 +75,13 @@ describe('locale dictionaries', () => {
     }
   )
 })
+
+// Wordings chosen in an issue, that a conflict resolution once reverted
+describe('wordings chosen in an issue', () => {
+  it.each([
+    { locale: 'de', key: 'contacts.tabs.shared', wording: 'Mit mir geteilt' }
+  ])('$locale $key reads "$wording"', ({ locale, key, wording }) => {
+    const translation = translations.find(t => t.locale === locale)
+    expect(translation?.entries[key]).toBe(wording)
+  })
+})
