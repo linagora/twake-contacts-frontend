@@ -75,3 +75,12 @@ describe('locale dictionaries', () => {
     }
   )
 })
+
+describe('chosen wordings', () => {
+  // #270: "Mir mitgeteilt" means "told to me", not "shared with me"; it came back once in a conflict resolution (#765)
+  it('de names the shared tab "Mit mir geteilt"', () => {
+    expect(flattenDictionary(de)['contacts.tabs.shared']).toBe(
+      'Mit mir geteilt'
+    )
+  })
+})
