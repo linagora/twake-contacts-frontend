@@ -12,7 +12,11 @@ import {
   DEFAULT_ADDRESS_BOOK_ID,
   DEFAULT_CONTACT_SORT
 } from '@common/features/Contacts/constants'
-import { Contact, ContactsState } from '@common/features/Contacts/contactsTypes'
+import {
+  AddressBook,
+  Contact,
+  ContactsState
+} from '@common/features/Contacts/contactsTypes'
 import { JCalProperty } from '@common/features/Contacts/davTypes'
 import { duplicateDismissalProperty } from '@common/features/Contacts/duplicateDismissals'
 import {
@@ -66,7 +70,11 @@ function confirmMergeAll(): void {
 }
 
 function renderMergePage(
-  contactsOverrides: Partial<ContactsState> = {}
+  contactsOverrides: Partial<ContactsState> = {},
+  extraBooks: Record<
+    string,
+    Omit<AddressBook, 'kind' | 'capabilities'> & { contacts?: Contact[] }
+  > = {}
 ): ReturnType<typeof render> {
   const store = setupStore({
     user: { userData: { openpaasId: 'u1' } } as UserState,
@@ -110,7 +118,8 @@ function renderMergePage(
             acl: [],
             canWrite: true,
             contacts: []
-          }
+          },
+          ...extraBooks
         },
         'u1'
       ),
@@ -149,8 +158,15 @@ const readMockContactForMerge = async (
     .find(
       item => item.addressBookId === book.id && item.contact.id === contactId
     )
-  if (!entry) throw new Error('Missing test contact')
-  return { contact: entry.contact, etag: `"${contactId}-v1"` }
+  if (entry) return { contact: entry.contact, etag: `"${contactId}-v1"` }
+  const savedCall = [...mockSaveContact.mock.calls]
+    .reverse()
+    .find(
+      ([, savedBookId, savedContact]) =>
+        savedBookId === book.id && savedContact.id === contactId
+    )
+  if (savedCall) return { contact: savedCall[2], etag: `"${contactId}-v1"` }
+  throw new Error('Missing test contact')
 }
 
 const DEFAULT_MOCK_PAGES: Record<
@@ -897,6 +913,265 @@ describe('MergeContactsPage', () => {
       'personal1',
       'c3',
       '"c3-v1"'
+    )
+  })
+
+  function renderCollectedMergePage(): ReturnType<typeof render> {
+    const savedPaul: Contact = {
+      id: 'saved-paul',
+      displayName: 'Paul Two',
+      emails: [{ type: null, value: 'paul2@external.test' }]
+    }
+    const unrelated: Contact = {
+      id: 'collected-paul',
+      displayName: 'Unrelated card',
+      emails: [{ type: null, value: 'someone@external.test' }]
+    }
+    const collectedPaul: Contact = {
+      id: 'collected-paul',
+      displayName: 'paul2@external.test',
+      emails: [{ type: 'work', value: 'paul2@external.test' }],
+      phones: [{ type: 'cell', value: '+33600000001' }],
+      uidProperty: ['uid', {}, 'text', 'paul-uid'],
+      passthroughProps: [['x-extra', {}, 'text', 'preserved']]
+    }
+    const contactsByBook: Record<string, Contact[]> = {
+      [DEFAULT_ADDRESS_BOOK_ID]: [savedPaul, unrelated],
+      collected: [collectedPaul]
+    }
+    mockFetchContactsPage.mockImplementation((_userId, book) =>
+      Promise.resolve({
+        entries: book
+          ? (contactsByBook[book.id] ?? []).map(contact => ({
+              addressBookId: book.id,
+              contact
+            }))
+          : [],
+        next: null
+      })
+    )
+    return renderMergePage(
+      {},
+      {
+        collected: {
+          id: 'collected',
+          userId: 'u1',
+          name: 'Collected',
+          contactsCount: 0,
+          acl: [],
+          canWrite: true,
+          contacts: []
+        }
+      }
+    )
+  }
+
+  it('labels collected contacts as My contacts and creates the target at a fresh file ID', async () => {
+    mockSaveContact.mockImplementation((_user, book, contact) => {
+      if (book === DEFAULT_ADDRESS_BOOK_ID && contact.id === 'collected-paul') {
+        return Promise.reject(
+          Object.assign(new Error('Target already exists'), {
+            response: { status: 412 }
+          })
+        )
+      }
+      return Promise.resolve(contact)
+    })
+    renderCollectedMergePage()
+    await screen.findByRole('heading', { name: 'Merge duplicates (1)' })
+    expect(screen.getByText('Paul Two')).toBeInTheDocument()
+    expect(screen.getAllByText('My contacts')).toHaveLength(2)
+    expect(screen.queryByText('Collected')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
+
+    await screen.findByText('Contacts merged')
+    expect(mockSaveContact).toHaveBeenCalledExactlyOnceWith(
+      'u1',
+      DEFAULT_ADDRESS_BOOK_ID,
+      expect.objectContaining({
+        displayName: 'paul2@external.test',
+        uidProperty: ['uid', {}, 'text', 'paul-uid']
+      }),
+      'create'
+    )
+    expect(mockSaveContact.mock.calls[0][2].id).not.toBe('collected-paul')
+    expect(mockDeleteContact.mock.calls).toEqual([
+      ['u1', DEFAULT_ADDRESS_BOOK_ID, 'saved-paul', '"saved-paul-v1"'],
+      ['u1', 'collected', 'collected-paul', '"collected-paul-v1"']
+    ])
+  })
+
+  it.each([
+    'target verification',
+    'first delete',
+    'second delete',
+    'edited target',
+    'edited source'
+  ])('handles a create-target merge retry after %s', async failure => {
+    let targetId: string | undefined
+    let verificationFailed = false
+    let deletedPersonal = false
+    let retrying = false
+    mockSaveContact.mockImplementation((_user, _book, contact) => {
+      if (targetId)
+        return Promise.reject(
+          Object.assign(new Error('Target already exists'), {
+            response: { status: 412 }
+          })
+        )
+      targetId = contact.id
+      // The PUT succeeded, but its read-back yielded no ETag.
+      return Promise.resolve(contact)
+    })
+    mockFetchContactForMerge.mockImplementation(async (book, id) => {
+      if (id === targetId) {
+        if (failure === 'target verification' && !verificationFailed) {
+          verificationFailed = true
+          throw new Error('Could not read target')
+        }
+        const { contact } = await readMockContactForMerge(book, id)
+        const stored = normalizeContact({
+          _links: { self: { href: `/${id}.vcf` } },
+          data: denormalizeContact(contact)
+        })
+        return {
+          contact: stored,
+          etag:
+            retrying && failure === 'edited target' ? '"edited"' : '"target-v1"'
+        }
+      }
+      if (deletedPersonal && id === 'saved-paul') {
+        throw Object.assign(new Error('HTTP 404'), {
+          response: { status: 404 }
+        })
+      }
+      const snapshot = await readMockContactForMerge(book, id)
+      if (retrying && failure === 'edited source' && id === 'saved-paul') {
+        return { ...snapshot, etag: '"edited"' }
+      }
+      return snapshot
+    })
+    mockDeleteContact.mockImplementation((_user, _book, id) => {
+      if (
+        !retrying &&
+        failure !== 'target verification' &&
+        (failure !== 'second delete' || id === 'collected-paul')
+      ) {
+        return Promise.reject(
+          Object.assign(new Error('Source deletion failed'), {
+            response: { status: 500 }
+          })
+        )
+      }
+      if (id === 'saved-paul') deletedPersonal = true
+      return Promise.resolve()
+    })
+
+    renderCollectedMergePage()
+    await screen.findByRole('heading', { name: 'Merge duplicates (1)' })
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
+    await screen.findByText(en.contacts.merge.mergeError)
+    if (failure === 'target verification') {
+      expect(mockDeleteContact).not.toHaveBeenCalled()
+    }
+
+    const deleteCallsBeforeRetry = mockDeleteContact.mock.calls.length
+    retrying = true
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
+    if (failure === 'edited target' || failure === 'edited source') {
+      await screen.findByText(en.contacts.merge.changedError)
+      expect(mockDeleteContact).toHaveBeenCalledTimes(deleteCallsBeforeRetry)
+    } else {
+      await screen.findByText('Contacts merged')
+      expect(
+        mockDeleteContact.mock.calls.slice(deleteCallsBeforeRetry)
+      ).toEqual([
+        ...(failure === 'second delete'
+          ? []
+          : [['u1', DEFAULT_ADDRESS_BOOK_ID, 'saved-paul', '"saved-paul-v1"']]),
+        ['u1', 'collected', 'collected-paul', '"collected-paul-v1"']
+      ])
+    }
+    expect(mockSaveContact).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the saved personal contact when its completeness is at least equal to the collected copy', async () => {
+    mockFetchContactsPage.mockImplementation((_userId, book) => {
+      if (book?.id === DEFAULT_ADDRESS_BOOK_ID) {
+        return Promise.resolve({
+          entries: [
+            {
+              addressBookId: DEFAULT_ADDRESS_BOOK_ID,
+              contact: {
+                id: 'saved-paul',
+                displayName: 'Paul Two',
+                emails: [{ type: null, value: 'paul2@external.test' }],
+                phones: [{ type: 'cell', value: '+33600000001' }]
+              }
+            }
+          ],
+          next: null
+        })
+      }
+      if (book?.id === 'collected') {
+        return Promise.resolve({
+          entries: [
+            {
+              addressBookId: 'collected',
+              contact: {
+                id: 'collected-paul',
+                displayName: 'paul2@external.test',
+                emails: [{ type: 'work', value: 'paul2@external.test' }]
+              }
+            }
+          ],
+          next: null
+        })
+      }
+      return Promise.resolve({ entries: [], next: null })
+    })
+
+    renderMergePage(
+      {},
+      {
+        collected: {
+          id: 'collected',
+          userId: 'u1',
+          name: 'Collected',
+          contactsCount: 0,
+          acl: [],
+          canWrite: true,
+          contacts: []
+        }
+      }
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Merge duplicates (1)' })
+      ).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
+
+    await screen.findByText('Contacts merged')
+    expect(mockSaveContact).toHaveBeenCalledWith(
+      'u1',
+      DEFAULT_ADDRESS_BOOK_ID,
+      expect.objectContaining({
+        id: 'saved-paul',
+        displayName: 'Paul Two',
+        etag: '"saved-paul-v1"'
+      }),
+      'update'
+    )
+    expect(mockDeleteContact).toHaveBeenCalledTimes(1)
+    expect(mockDeleteContact).toHaveBeenCalledWith(
+      'u1',
+      'collected',
+      'collected-paul',
+      '"collected-paul-v1"'
     )
   })
 })

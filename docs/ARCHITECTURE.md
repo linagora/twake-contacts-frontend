@@ -173,7 +173,12 @@ the saved target again and requires a strong ETag; a missing or unreadable targe
 leaves all sources in place. The read is not a transaction: a later deletion of
 the target by another client remains possible. A merge can finish only
 partially. Retries reread the candidates, and a delete returning 404 is already
-complete. Conflicting single-valued or opaque vCard details block deletion.
+complete. When the collected copy is selected as primary, the merge creates a
+card with a fresh file ID in `contacts` and verifies its contents. The open
+merge page retains that target and the remaining sources after a successful
+create. A retry verifies the same target, the source ETags and the book
+audiences before resuming conditional deletes.
+Conflicting single-valued or opaque vCard details block deletion.
 The merge keeps REV and PRODID from the primary card when present. It preserves
 other opaque properties by name and exact content (including parameters).
 The merge keeps distinct occurrences of X-* properties, PHOTO and SOUND.

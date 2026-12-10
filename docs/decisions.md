@@ -157,3 +157,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier, 2026-12-03, as in Twake Calendar, for a customer that names its teams after its units.
 - Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text. The merge lives in twake-i18n so that every Twake SPA offers the same file.
 - Scope: both, `config.ts` of @contacts/common; `App.tsx`, `ConfigErrorPage.tsx` and `bootstrap.tsx` of @contacts/private; `public/index.html`, `nginx.conf`, the Dockerfile, `public/i18n-overrides.example.js`, README; twake-i18n (linagora/cozy-libs).
+
+## 2026-12-03, [Product] Merge pairs a collected contact with a personal contact sharing an email
+
+- Decision: duplicate detection scans the `collected` book alongside `default` and `personal` books, pairing a collected contact only with a personal contact (never another collected contact) and only when they share an email address. Merging such a group always keeps a personal contact (never the collected copy) and deletes the collected copy; audience checks for choosing the target book apply only among the personal copies.
+- Decided by: agent (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742)), following the proposal by Min Nguyen
+- Why: Twake Mail writes recipients into the `collected` book, which could leave a saved contact and its collected copy listed side by side under "My contacts", while the Merge page previously dropped `collected` before scanning.
+- Scope: @contacts/common (`mergeContactsUtils.ts`, `useDuplicateContacts.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`MergeContactsPage`).
+
+## 2026-12-07, [Product] Collected contacts in merge cards display as My contacts and redirect there when chosen as target
+
+- Decision: Replaces the target-selection and audience rules of the decision of 2026-12-03, "Merge pairs a collected contact with a personal contact sharing an email". In the merge group card, contacts from the `collected` address book display their book as "My contacts", and audience checks treat `collected` as belonging to `My contacts` (`contacts`). When a `collected` contact meets the narrowest-audience and completeness conditions to be the merge target (breaking exact completeness ties in favour of non-collected copies), the merged contact is created in `My contacts` (`contacts`) instead of `collected`, and all source copies including the `collected` copy are deleted.
+- Decided by: user request (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742))
+- Why: users see `collected` contacts under "My contacts" and should not see an internal `collected` book label or have merged contacts written back into `collected`.
+- Scope: @contacts/common (`mergeContactsUtils.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`DuplicateGroupCard.tsx`).

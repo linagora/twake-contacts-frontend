@@ -4,6 +4,7 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState
 } from 'react'
 import { AddressBook } from '../contactsTypes'
@@ -21,6 +22,7 @@ import {
   executeGroupMerge,
   loadPersonalBookDuplicates,
   MergedContactTarget,
+  PendingCreatedMerges,
   runQueuedMerges
 } from './duplicateMergeRunner'
 
@@ -245,17 +247,21 @@ function useGroupActionCallbacks(
   const [mergedContacts, setMergedContacts] = useState<
     Record<string, MergedContactTarget>
   >({})
+  const pendingCreatedMerges = useRef<PendingCreatedMerges>(new WeakMap())
 
   const applyMerge = useCallback(
     async (group: DuplicateContactGroup): Promise<void> => {
       if (!openpaasId) return
-      const target = await executeGroupMerge({
-        dispatch,
-        userId: openpaasId,
-        group,
-        books: personalBooks,
-        refreshGroup: entries => refreshGroup(group.id, entries)
-      })
+      const target = await executeGroupMerge(
+        {
+          dispatch,
+          userId: openpaasId,
+          group,
+          books: personalBooks,
+          refreshGroup: entries => refreshGroup(group.id, entries)
+        },
+        pendingCreatedMerges.current
+      )
       setMergedIds(prev => addSetItem(prev, group.id))
       setMergedContacts(prev => ({ ...prev, [group.id]: target }))
     },
