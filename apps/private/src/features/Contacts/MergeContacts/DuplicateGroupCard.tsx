@@ -1,4 +1,5 @@
 import { useAppSelector } from '@common/app/hooks'
+import { COLLECTED_ADDRESS_BOOK_ID } from '@common/features/Contacts/constants'
 import { getAddressBookDisplayName } from '@common/features/Contacts/contactsUtils'
 import { duplicateContactUrn } from '@common/features/Contacts/duplicateDismissals'
 import { MergedContactTarget } from '@common/features/Contacts/hooks/useDuplicateContacts'
@@ -74,7 +75,9 @@ const DuplicateContactEntryItem: React.FC<DuplicateContactEntry> = ({
           <Typography variant="body1">{contact.displayName}</Typography>
           {book && (
             <Typography variant="body2" color="text.secondary">
-              {getAddressBookDisplayName(book, t)}
+              {addressBookId === COLLECTED_ADDRESS_BOOK_ID
+                ? t('contacts.myContacts')
+                : getAddressBookDisplayName(book, t)}
             </Typography>
           )}
         </Box>
