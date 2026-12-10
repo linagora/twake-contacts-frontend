@@ -601,12 +601,19 @@ export async function moveContact(
   })
 }
 
+/**
+ * The side service only needs a non-blank name, and the query string ends up
+ * in logs and error reports: the name of the user's file, often the name of a
+ * person, is not sent.
+ */
+export const IMPORT_FILE_NAME = 'import.vcf'
+
 export async function uploadImportFile(file: File): Promise<ImportFileId> {
   const data = await api
     .post('api/files', {
       searchParams: {
         mimetype: 'text/vcard',
-        name: file.name,
+        name: IMPORT_FILE_NAME,
         size: String(file.size)
       },
       body: file

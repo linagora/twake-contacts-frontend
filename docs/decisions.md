@@ -171,3 +171,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: user request (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742))
 - Why: users see `collected` contacts under "My contacts" and should not see an internal `collected` book label or have merged contacts written back into `collected`.
 - Scope: @contacts/common (`mergeContactsUtils.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`DuplicateGroupCard.tsx`).
+
+## 2026-12-10, [Architecture] A Sentry report says what failed, never whom it concerned
+
+- Decision: every Sentry event and breadcrumb goes through `sentryScrub` before it is sent: page URLs become their route pattern, the user, book and card segments of DAV paths become `:userId`, `:bookId` and `:cardId`, query strings are dropped, email addresses become `[email]`, console breadcrumbs keep their first argument only and click breadcrumbs lose their attribute values. An imported file is uploaded as `import.vcf`, never under the user's file name.
+- Decided by: agent (session for [#771](https://github.com/linagora/twake-contacts-frontend/issues/771)), following the GDPR audit of twake-qa, to be confirmed by chibenwa
+- Why: the error-monitoring service is often a separate SaaS; it must not receive identifiers, email addresses or names of third parties beyond what debugging needs (GDPR Art. 5(1)(c), 25, 28).
+- Scope: @contacts/common (`app/sentry.ts`, `app/sentryScrub.ts`, `uploadImportFile` of `ContactsDao.ts`), README.

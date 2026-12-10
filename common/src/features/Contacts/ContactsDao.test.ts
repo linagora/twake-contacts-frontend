@@ -21,11 +21,13 @@ import {
   fetchContactsPage,
   fetchSavedContact,
   fetchSubscribableAddressBooks,
+  IMPORT_FILE_NAME,
   moveContact,
   resolveAddressBookMember,
   searchContacts,
   saveContact,
-  subscribeToAddressBook
+  subscribeToAddressBook,
+  uploadImportFile
 } from './ContactsDao'
 import { classifyAddressBook } from './addressBookModel'
 import { formatAddress } from './contactsUtils'
@@ -2804,5 +2806,27 @@ describe('saveContact preconditions (#649)', () => {
     await expect(saveContact('u1', 'book1', contact, 'update')).rejects.toBe(
       refused
     )
+  })
+})
+
+describe('uploadImportFile', () => {
+  it('sends a fixed name rather than the name of the user file', async () => {
+    vi.mocked(api.post).mockReturnValue({
+      json: () => Promise.resolve({ _id: 'file1' })
+    } as never)
+    const file = new File(['BEGIN:VCARD'], 'Jean Dupont.vcf', {
+      type: 'text/vcard'
+    })
+
+    await expect(uploadImportFile(file)).resolves.toBe('file1')
+
+    expect(api.post).toHaveBeenCalledWith('api/files', {
+      searchParams: {
+        mimetype: 'text/vcard',
+        name: IMPORT_FILE_NAME,
+        size: String(file.size)
+      },
+      body: file
+    })
   })
 })
