@@ -182,7 +182,7 @@ export const CONFIG_SCHEMA = {
   ),
   SENTRY_DSN: optional(
     nonEmptyString,
-    'Sentry DSN. Sentry is disabled when omitted'
+    'Sentry DSN. Sentry is disabled when omitted. See [Error reports (Sentry)](#error-reports-sentry) for what the events contain'
   ),
   SENTRY_ENVIRONMENT: optional(
     nonEmptyString,

@@ -202,7 +202,7 @@ async function fetchSourceContactsCount(
       sourceBook[`{${CONTACTS_NS}}numberOfContacts`]
     )
   } catch {
-    console.warn(`Failed to fetch the contacts count of ${source.bookId}`)
+    console.warn('Failed to fetch the contacts count of', source.bookId)
     return null
   }
 }
@@ -217,7 +217,7 @@ async function fetchOwnerDisplayName(
     const name = [user.firstname, user.lastname].filter(Boolean).join(' ')
     return name || undefined
   } catch {
-    console.warn(`Failed to fetch owner ${ownerId}`)
+    console.warn('Failed to fetch owner', ownerId)
     return undefined
   }
 }
@@ -262,7 +262,8 @@ async function fetchDomainAddressBooks(
         domainBooks.push(normalizeDomainAddressBook(data, domain, userId))
       } catch {
         console.warn(
-          `Failed to fetch domain addressbook for domain ${domain.domainId}:`
+          'Failed to fetch domain addressbook for domain',
+          domain.domainId
         )
       }
     })
@@ -601,12 +602,19 @@ export async function moveContact(
   })
 }
 
+/**
+ * The side service only needs a non-blank name, and the query string ends up
+ * in logs and error reports: the name of the user's file, often the name of a
+ * person, is not sent.
+ */
+export const IMPORT_FILE_NAME = 'import.vcf'
+
 export async function uploadImportFile(file: File): Promise<ImportFileId> {
   const data = await api
     .post('api/files', {
       searchParams: {
         mimetype: 'text/vcard',
-        name: file.name,
+        name: IMPORT_FILE_NAME,
         size: String(file.size)
       },
       body: file
@@ -970,7 +978,7 @@ async function readBackAddressBook(
     )
     return raw && (await enrichAddressBookOwner(raw, target.userId))
   } catch {
-    console.warn(`Failed to read back the address book ${target.bookId}`)
+    console.warn('Failed to read back the address book', target.bookId)
     return undefined
   }
 }

@@ -245,7 +245,7 @@ with `npm run config:doc` (a test fails when it drifts).
 | `SUPPORT_URL` | optional | Help link of the Twake Bar when the workplace session is unavailable |
 | `appList` | `[]` | Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js` |
 | `I18N_OVERRIDES` | optional | Texts of the deployment in place of the product ones (`{ <lang>: { <dotted key>: <text> } }`), defined in `i18n-overrides.js` |
-| `SENTRY_DSN` | optional | Sentry DSN. Sentry is disabled when omitted |
+| `SENTRY_DSN` | optional | Sentry DSN. Sentry is disabled when omitted. See [Error reports (Sentry)](#error-reports-sentry) for what the events contain |
 | `SENTRY_ENVIRONMENT` | optional | Sentry environment of the reported events (e.g. `production`, `staging`) |
 | `APP_VERSION` | optional | Version of the app, sent to Sentry as the release |
 | `DEBUG` | `false` | Shows the theme picker and disables the Nginx browser cache when `true` |
@@ -254,6 +254,21 @@ with `npm run config:doc` (a test fails when it drifts).
 <!-- config:end -->
 
 **Note**: `.env.js` is gitignored, so each environment can have its own configuration.
+
+### Error reports (Sentry)
+
+When `SENTRY_DSN` is set, the app sends to Sentry its uncaught errors and its
+`console.error` calls. List Sentry in your record of processing: an event holds
+
+- the error message, its stack trace and the release (`APP_VERSION`), environment and browser (user agent);
+- the page as its route pattern (`/contacts/:addressBookId/:contactId`), not its URL;
+- breadcrumbs of the API calls (method, status, URL), of the navigation (route patterns), of the clicks (element selector without attribute values) and of the console calls (their first argument only).
+
+Before an event or a breadcrumb leaves the browser (`common/src/app/sentryScrub.ts`),
+the user, book and card of DAV paths become `:userId`, `:bookId` and `:cardId`,
+the user of `api/entity` paths becomes `:userId`, query strings are dropped, and email addresses become `[email]`. No IP address
+nor cookie is sent (`sendDefaultPii` is off), and an imported file is uploaded
+as `import.vcf`, never under its own name.
 
 ### Application list (`appList.js`)
 
