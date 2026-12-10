@@ -266,7 +266,7 @@ When `SENTRY_DSN` is set, the app sends to Sentry its uncaught errors and its
 
 Before an event or a breadcrumb leaves the browser (`common/src/app/sentryScrub.ts`),
 the user, book and card of DAV paths become `:userId`, `:bookId` and `:cardId`,
-query strings are dropped, and email addresses become `[email]`. No IP address
+the user of `api/entity` paths becomes `:userId`, query strings are dropped, and email addresses become `[email]`. No IP address
 nor cookie is sent (`sendDefaultPii` is off), and an imported file is uploaded
 as `import.vcf`, never under its own name.
 

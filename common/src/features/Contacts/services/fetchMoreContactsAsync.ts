@@ -31,7 +31,7 @@ export async function fetchListingPage(
   return {
     entries: entries.filter(({ addressBookId }) => {
       if (addressBooks[addressBookId]) return true
-      console.warn(`Contact of unknown address book ${addressBookId}`)
+      console.warn('Contact of unknown address book', addressBookId)
       return false
     }),
     next

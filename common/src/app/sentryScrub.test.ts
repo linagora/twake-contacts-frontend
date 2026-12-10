@@ -46,6 +46,13 @@ describe('scrubUrl', () => {
     expect(scrubUrl(IMPORT_URL)).toBe(`${SIDE}/api/files`)
   })
 
+  it('replaces the user of an entity lookup URL', () => {
+    expect(scrubUrl(`${SIDE}/api/entity/user-42`)).toBe(
+      `${SIDE}/api/entity/:userId`
+    )
+    expect(scrubUrl('api/entity/user-42')).toBe('api/entity/:userId')
+  })
+
   it('rewrites a page URL to its route pattern', () => {
     expect(
       scrubUrl('https://contacts.example.com/contacts/book-7/contact-9#top')
@@ -64,6 +71,16 @@ describe('scrubText', () => {
   it('scrubs the URL embedded in a ky HTTPError message', () => {
     expect(scrubText(HTTP_ERROR_MESSAGE)).toBe(
       `Request failed with status code 404 Not Found: GET ${SIDE}/dav/addressbooks/:userId/:bookId/:cardId.vcf`
+    )
+  })
+
+  it('scrubs the entity lookup URL embedded in an error message', () => {
+    expect(
+      scrubText(
+        `Request failed with status code 500: GET ${SIDE}/api/entity/user-42`
+      )
+    ).toBe(
+      `Request failed with status code 500: GET ${SIDE}/api/entity/:userId`
     )
   })
 
@@ -149,6 +166,24 @@ describe('scrubBreadcrumb', () => {
         message: 'li > button[aria-label="Jean Dupont"]'
       }).message
     ).toBe('li > button[aria-label]')
+  })
+
+  it('drops an attribute value holding the other quote', () => {
+    expect(
+      scrubBreadcrumb({
+        category: 'ui.click',
+        message: `h1[aria-label="Jean O'Neil"] > span[title='Say "hi"']`
+      }).message
+    ).toBe('h1[aria-label] > span[title]')
+  })
+
+  it('drops a selector whose attribute value cannot be told apart', () => {
+    expect(
+      scrubBreadcrumb({
+        category: 'ui.click',
+        message: 'h1[aria-label="Jean "Jo" Dupont'
+      }).message
+    ).toBeUndefined()
   })
 })
 

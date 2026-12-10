@@ -10,7 +10,10 @@ import { matchRoutes } from 'react-router'
  * - DAV paths get placeholders for their user, book and card segments;
  * - query strings are dropped (import file name, search text);
  * - email addresses become `[email]`;
- * - console breadcrumbs keep their first argument only, the message of the call.
+ * - `api/entity` paths get a placeholder for their user;
+ * - console breadcrumbs keep their first argument only, the message of the call:
+ *   producers pass identifiers as further arguments, never inside the message;
+ * - click breadcrumbs lose their attribute values (`aria-label` holds contact names).
  */
 
 /** The page routes of apps/private/src/AppRoutes.tsx, matched by React Router's ranking. */
@@ -33,11 +36,15 @@ const DAV_SEGMENT_EXTENSION = /\.(?:json|vcf)$/i
 const ADDRESS_BOOKS_PATH = /(addressbooks)((?:\/[^/\s?#"'<>]+)+)/g
 /** `dav/contacts/<userId>.json` */
 const USER_CONTACTS_PATH = /(dav\/contacts)((?:\/[^/\s?#"'<>]+)+)/g
+/** `api/entity/<userId>`, the lookup of the owner of a shared book. */
+const ENTITY_PATH = /(api\/entity)\/[^/\s?#"'<>]+/g
 const QUERY_STRING = /\?[^\s#"'<>]*=[^\s#"'<>]*/g
 const EMAIL_ADDRESS = /[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
 const ABSOLUTE_URL = /\bhttps?:\/\/[^\s"'<>]+/gi
 const URL_ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i
-const ELEMENT_ATTRIBUTE_VALUE = /\[([\w-]+)=(["'])[^"']*\2\]/g
+/** `[name="value"]`: the value ends at its own quote followed by `]`, it may contain the other quote. */
+const ELEMENT_ATTRIBUTE_VALUE = /\[([\w-]+)=(["']).*?\2\]/g
+const REMAINING_ATTRIBUTE_VALUE = /\[[\w-]+=/
 
 export const EMAIL_PLACEHOLDER = '[email]'
 
@@ -65,6 +72,7 @@ function scrubIdentifiers(text: string): string {
   return text
     .replace(ADDRESS_BOOKS_PATH, replaceDavSegments)
     .replace(USER_CONTACTS_PATH, replaceDavSegments)
+    .replace(ENTITY_PATH, '$1/:userId')
     .replace(QUERY_STRING, '')
     .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
 }
@@ -136,8 +144,10 @@ function scrubConsoleBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   return { ...breadcrumb, message: firstArgument(breadcrumb), data }
 }
 
-function scrubElementSelector(message: string): string {
-  return message.replace(ELEMENT_ATTRIBUTE_VALUE, '[$1]')
+/** The selector without its attribute values, or nothing when a value could not be told apart. */
+function scrubElementSelector(message: string): string | undefined {
+  const selector = message.replace(ELEMENT_ATTRIBUTE_VALUE, '[$1]')
+  return REMAINING_ATTRIBUTE_VALUE.test(selector) ? undefined : selector
 }
 
 function scrubMessage(breadcrumb: Breadcrumb): string | undefined {
@@ -145,7 +155,7 @@ function scrubMessage(breadcrumb: Breadcrumb): string | undefined {
   const message = breadcrumb.category?.startsWith('ui.')
     ? scrubElementSelector(breadcrumb.message)
     : breadcrumb.message
-  return scrubText(message)
+  return message === undefined ? undefined : scrubText(message)
 }
 
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
