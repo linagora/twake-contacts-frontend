@@ -224,6 +224,14 @@
         "note": "Nota"
       },
       "loadError": "No se pudieron cargar los contactos para buscar duplicados."
+    },
+    "mailComposer": {
+      "title": "Nuevo correo",
+      "frameTitle": "Twake Mail",
+      "unavailable": "No se ha podido abrir Twake Mail aquí.",
+      "openInNewTab": "Abrir Twake Mail en una pestaña nueva",
+      "sent": "Correo enviado",
+      "draft": "Correo guardado en borradores"
     }
   },
   "error": {

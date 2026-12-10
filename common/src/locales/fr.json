@@ -224,6 +224,14 @@
         "note": "Note"
       },
       "loadError": "Échec du chargement des contacts pour la déduplication."
+    },
+    "mailComposer": {
+      "title": "Nouveau mail",
+      "frameTitle": "Twake Mail",
+      "unavailable": "Twake Mail n'a pas pu s'ouvrir ici.",
+      "openInNewTab": "Ouvrir Twake Mail dans un nouvel onglet",
+      "sent": "Mail envoyé",
+      "draft": "Mail enregistré dans les brouillons"
     }
   },
   "error": {

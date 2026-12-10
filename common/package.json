@@ -9,6 +9,7 @@
     "@linagora/twake-sdk": "^1.3.4",
     "@linagora/twake-utils": "^1.2.4",
     "@linagora/twake-websocket": "^1.3.0",
+    "cozy-interapp": "^0.24.5",
     "ky": "^2.2.0"
   },
   "devDependencies": {

@@ -1,0 +1,211 @@
+import { setupStore } from '@common/app/store'
+import type { UserState } from '@common/features/User/UserSlice'
+import en from '@common/locales/en.json'
+import { openMailComposer } from '@common/utils/mailSpaUrl'
+import { ensureSdkSignedIn } from '@common/utils/sdkSession'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import type { App, Sdk } from '@linagora/twake-sdk'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Provider } from 'react-redux'
+import I18n from 'twake-i18n'
+import { startMailCompose, type MailComposeEvents } from './mailComposeIntent'
+import { MailComposerProvider } from './MailComposerProvider'
+import { useMailComposer } from './useMailComposer'
+
+const mockConfig = vi.hoisted((): Record<string, unknown> => ({}))
+vi.mock('@common/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@common/config')>()
+  return { ...actual, config: Object.assign(mockConfig, actual.config) }
+})
+vi.mock('@common/utils/mailSpaUrl')
+vi.mock('@common/utils/sdkSession')
+vi.mock('./mailComposeIntent', async importOriginal => ({
+  ...(await importOriginal<typeof import('./mailComposeIntent')>()),
+  startMailCompose: vi.fn()
+}))
+
+const mailApp = {
+  slug: 'mailng',
+  intents: [{ action: 'CREATE', type: ['io.cozy.mails'], href: '/intents' }]
+} as unknown as App
+
+interface Started {
+  resolve: (result: unknown) => void
+  reject: (error: Error) => void
+  stop: ReturnType<typeof vi.fn>
+  events: MailComposeEvents
+}
+
+let started: Started[] = []
+
+const mockStartMailCompose = (): void => {
+  vi.mocked(startMailCompose).mockImplementation(
+    (_sdk, _container, { events }) => {
+      let resolve!: (result: unknown) => void
+      let reject!: (error: Error) => void
+      const promise = new Promise((_resolve, _reject) => {
+        resolve = _resolve
+        reject = _reject
+      })
+      const stop = vi.fn()
+      started.push({ resolve, reject, stop, events })
+      return Object.assign(promise, { stop, sendData: vi.fn() })
+    }
+  )
+}
+
+const flush = (): Promise<void> => act(() => Promise.resolve())
+
+const Compose = (): React.JSX.Element => {
+  const { composeMail } = useMailComposer()
+  return (
+    <button type="button" onClick={() => composeMail('alice@example.com')}>
+      compose
+    </button>
+  )
+}
+
+interface Rendered {
+  sdk: Sdk
+  getAllApps: ReturnType<typeof vi.fn>
+}
+
+const renderProvider = (apps: App[]): Rendered => {
+  const getAllApps = vi.fn().mockResolvedValue(apps)
+  const sdk = { getAllApps } as unknown as Sdk
+  vi.mocked(ensureSdkSignedIn).mockResolvedValue(sdk)
+  const store = setupStore({
+    user: {
+      userData: {
+        openpaasId: 'u1',
+        email: 'me@twake.app',
+        workplaceFqdn: 'me.twake.app'
+      },
+      tokens: { id_token: 'id-token' }
+    } as unknown as UserState
+  })
+  render(
+    <Provider store={store}>
+      <TwakeMuiThemeProvider>
+        <I18n dictRequire={() => en} lang="en">
+          <MailComposerProvider>
+            <Compose />
+          </MailComposerProvider>
+        </I18n>
+      </TwakeMuiThemeProvider>
+    </Provider>
+  )
+  return { sdk, getAllApps }
+}
+
+// The apps read, the provider knows whether to open the dialog
+const waitForApps = async ({ getAllApps }: Rendered): Promise<void> => {
+  await waitFor(() => expect(getAllApps).toHaveBeenCalled())
+  await flush()
+}
+
+const openComposer = async (): Promise<Started> => {
+  fireEvent.click(screen.getByRole('button', { name: 'compose' }))
+  await waitFor(() => expect(started).toHaveLength(1))
+  return started[0]
+}
+
+describe('MailComposerProvider', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    started = []
+    mockStartMailCompose()
+    mockConfig.MAIL_SPA_URL = 'https://mail.example.com/mailto/?uri={target}'
+  })
+
+  it('opens a new tab when no installed app serves the composer intent', async () => {
+    await waitForApps(renderProvider([]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'compose' }))
+
+    expect(openMailComposer).toHaveBeenCalledWith('alice@example.com', {
+      workplaceFqdn: 'me.twake.app'
+    })
+    expect(startMailCompose).not.toHaveBeenCalled()
+  })
+
+  it('shows Twake Mail in a dialog and tells the email was sent', async () => {
+    const rendered = renderProvider([mailApp])
+    expect(ensureSdkSignedIn).toHaveBeenCalledWith(
+      'https://me.twake.app',
+      'id-token'
+    )
+    await waitForApps(rendered)
+    const { events, resolve } = await openComposer()
+
+    expect(startMailCompose).toHaveBeenCalledWith(
+      rendered.sdk,
+      screen.getByTestId('mail-composer-frame'),
+      expect.objectContaining({
+        to: ['alice@example.com'],
+        frameTitle: 'Twake Mail'
+      })
+    )
+    expect(openMailComposer).not.toHaveBeenCalled()
+    // The dialog opens blank while Twake Mail loads in it, hidden
+    expect(screen.queryByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).toBe(null)
+    expect(screen.getByTestId('mail-composer-frame')).toHaveClass('u-hide')
+
+    act(() => {
+      events.onReadyToUse()
+      events.onHideCross()
+    })
+    expect(screen.getByTestId('mail-composer-frame')).not.toHaveClass('u-hide')
+    expect(screen.queryByRole('button', { name: 'Close' })).toBe(null)
+
+    resolve({ status: 'sent' })
+    await flush()
+    expect(await screen.findByText('Email sent')).toBeInTheDocument()
+    expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+  })
+
+  it('tells the email was kept in the drafts', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { resolve } = await openComposer()
+
+    resolve({ status: 'draft', draftId: 'd1' })
+    await flush()
+
+    expect(await screen.findByText('Email saved in drafts')).toBeInTheDocument()
+  })
+
+  it('offers the new tab when Twake Mail cannot be shown', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { reject, stop } = await openComposer()
+
+    reject(new Error('Unable to find a service'))
+    await flush()
+
+    expect(
+      screen.getByText('Twake Mail could not be opened here.')
+    ).toBeInTheDocument()
+    expect(stop).toHaveBeenCalled()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open Twake Mail in a new tab' })
+    )
+    expect(openMailComposer).toHaveBeenCalledWith('alice@example.com', {
+      workplaceFqdn: 'me.twake.app'
+    })
+    await waitFor(() =>
+      expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+    )
+  })
+
+  it('stops the intent when the user closes the dialog', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { stop } = await openComposer()
+    // The dialog has no close button of its own: Escape or a click outside
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    await waitFor(() => expect(stop).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+    )
+  })
+})

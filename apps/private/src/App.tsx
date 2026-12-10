@@ -3,6 +3,7 @@ import { useAppSelector } from '@common/app/hooks'
 import { Error as ErrorPage } from '@common/components/Error/Error'
 import { Loading } from '@common/components/Loading/Loading'
 import { TwakeBarHeader } from '@common/components/TwakeBarHeader/TwakeBarHeader'
+import { MailComposerProvider } from '@common/features/MailComposer/MailComposerProvider'
 import { ThemeSync } from '@common/features/Settings/ThemeSync'
 import { useInitializeApp } from '@common/features/User/useInitializeApp'
 import { Box, Stack, TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -65,9 +66,11 @@ export default function App(): React.JSX.Element {
             <Box className="u-flex-auto u-ov-hidden">
               <Suspense fallback={<Loading />}>
                 <WebSocketGate />
-                <Router>
-                  <AppRoutes />
-                </Router>
+                <MailComposerProvider>
+                  <Router>
+                    <AppRoutes />
+                  </Router>
+                </MailComposerProvider>
               </Suspense>
               {appLoading && <Loading />}
             </Box>

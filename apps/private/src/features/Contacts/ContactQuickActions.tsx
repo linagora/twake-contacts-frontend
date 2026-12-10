@@ -1,8 +1,8 @@
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
+import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
-import { openMailComposer } from '@common/utils/mailSpaUrl'
 import { CalendarToday, Discuss, EmailOpen, Icon } from '@linagora/twake-icons'
 import { Button, Stack, useBreakpoints } from '@linagora/twake-mui'
 import { useI18n } from 'twake-i18n'
@@ -54,6 +54,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
+  const { composeMail } = useMailComposer()
 
   const firstEmail = getFirstEmail(contact)
   const chatTarget = getChatTarget(contact)
@@ -64,7 +65,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
       label: t('contacts.menu.sendMail'),
       testId: 'contact-mail-button',
       onClick: (): void => {
-        if (firstEmail) openMailComposer(firstEmail, { workplaceFqdn })
+        if (firstEmail) composeMail(firstEmail)
       },
       disabled: !firstEmail
     },
