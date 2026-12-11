@@ -15,7 +15,6 @@ import { setupStore } from '@common/app/store'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { UserState } from '@common/features/User/UserSlice'
 import en from '@common/locales/en.json'
-import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
 import { openMailComposer } from '@common/utils/mailSpaUrl'
 import {
@@ -25,7 +24,10 @@ import {
 import { downloadFile } from '@common/utils/downloadFile'
 import { ContactRowActions } from './ContactRowActions'
 
-vi.mock('@common/utils/calendarSpaUrl')
+const createCalendarEvent = vi.hoisted(() => vi.fn())
+vi.mock('./CalendarEventIntent', () => ({
+  useCreateCalendarEvent: () => createCalendarEvent
+}))
 vi.mock('@common/utils/chatSpaUrl')
 vi.mock('@common/utils/mailSpaUrl')
 vi.mock('@common/features/Contacts/ContactsDao', async () => ({
@@ -87,7 +89,7 @@ const renderRowActions = (canWrite = true): ReturnType<typeof setupStore> => {
 describe('ContactRowActions', () => {
   it.each([
     ['Send email', openMailComposer],
-    ['Create event', openCalendarEvent],
+    ['Create event', createCalendarEvent],
     ['Open chat', openChat]
   ])('closes the menu after choosing "%s"', async (label, action) => {
     renderRowActions()

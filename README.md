@@ -240,7 +240,7 @@ with `npm run config:doc` (a test fails when it drifts).
 | `CONTACTS_NS` | `"http://open-paas.org/contacts"` | XML namespace of the contacts properties on the DAV server |
 | `MAIL_SPA_URL` | optional | Mail app URL template (`{localpart}`, `{workplaceFqdn}`), target of the "Send email" actions. Hidden when omitted |
 | `CHAT_SPA_URL` | optional | Chat app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`, `{target}`), target of the "Open chat" actions. Hidden when omitted |
-| `CALENDAR_SPA_URL` | optional | Calendar app URL template (`{localpart}`, `{workplaceFqdn}`), target of the "Create event" actions. Hidden when omitted |
+| `CALENDAR_SPA_URL` | optional | Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used to open created events from the result toast |
 | `WORKPLACE_FQDN_FALLBACK` | optional | Workplace FQDN template (`{localpart}`) used when the OIDC provider does not expose `workplaceFqdn` |
 | `SUPPORT_URL` | optional | Help link of the Twake Bar when the workplace session is unavailable |
 | `appList` | `[]` | Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js` |
@@ -252,6 +252,26 @@ with `npm run config:doc` (a test fails when it drifts).
 | `THEME_PICKER` | `false` | Shows the theme picker (light, dark, system, high contrast) on every screen when `true` |
 | `LANG` | `"en"` | Default language, overridden by the user configuration |
 <!-- config:end -->
+
+The **Create event** contact action discovers Calendar through the signed-in
+workplace. Request the `workplaceFqdn` scope in `SSO_SCOPE` if the provider
+supports it, or set `WORKPLACE_FQDN_FALLBACK` to the user's workplace host
+template. Set `CALENDAR_SPA_URL` to offer an **Open** link in the success
+toast when Calendar returns an event ID.
+
+The workplace must map the Contacts OIDC client to its Contacts app for token
+exchange and return the exact Contacts origin (scheme, host and port) as the
+intent client. For externally hosted Contacts, set the workplace flag referenced
+by the Contacts app manifest's `client_url_flag` to that origin. A localhost
+instance needs a workplace configured for its local origin. The workplace must
+also register Calendar's `CREATE io.cozy.calendar.events` service and allow
+that origin to frame it.
+
+For the form to fill the Contacts dialog, the Calendar service URL must point
+to a build that includes [Calendar #2218](https://github.com/linagora/twake-calendar-frontend/pull/2218).
+Earlier Calendar builds open a second dialog inside the iframe with their own
+margins. Check `data.attributes.services[].href` in the intent creation
+response to find the Calendar deployment that needs the update.
 
 **Note**: `.env.js` is gitignored, so each environment can have its own configuration.
 

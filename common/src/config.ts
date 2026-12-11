@@ -161,7 +161,7 @@ export const CONFIG_SCHEMA = {
   ),
   CALENDAR_SPA_URL: optional(
     nonEmptyString,
-    'Calendar app URL template (`{localpart}`, `{workplaceFqdn}`), target of the "Create event" actions. Hidden when omitted'
+    'Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used to open created events from the result toast'
   ),
   WORKPLACE_FQDN_FALLBACK: optional(
     nonEmptyString,

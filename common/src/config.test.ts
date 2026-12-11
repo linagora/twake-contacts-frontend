@@ -102,7 +102,6 @@ describe('loadConfig', () => {
     'WEBSOCKET_URL',
     'MAIL_SPA_URL',
     'CHAT_SPA_URL',
-    'CALENDAR_SPA_URL',
     'WORKPLACE_FQDN_FALLBACK',
     'SUPPORT_URL',
     'SENTRY_DSN',

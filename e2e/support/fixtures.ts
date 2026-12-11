@@ -33,7 +33,7 @@ export interface E2EFixtures {
  * Hosts of the other apps (e2e/docker/frontend/env.js). Nothing answers there: the
  * fixture answers a blank page, so that a tab opened towards them keeps its URL.
  */
-const OTHER_APPS = /^https?:\/\/(mail|chat|calendar)\.e2e\.local\//
+const OTHER_APPS = /^https?:\/\/(mail|chat)\.e2e\.local\//
 
 /** What every page of the suite gets; returns the uncaught exceptions it will collect */
 async function instrument(page: Page): Promise<string[]> {

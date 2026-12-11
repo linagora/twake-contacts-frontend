@@ -171,6 +171,54 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: user request (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742))
 - Why: users see `collected` contacts under "My contacts" and should not see an internal `collected` book label or have merged contacts written back into `collected`.
 - Scope: @contacts/common (`mergeContactsUtils.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`DuplicateGroupCard.tsx`).
+## 2026-12-09, [UX] Create event opens Calendar inside Contacts
+
+- Decision: the contact detail actions, row menu and contact-name popover open the workplace Calendar intent `CREATE io.cozy.calendar.events` in a dialog, prefill the contact’s first email address, and close the dialog when Calendar saves or cancels. When Calendar finishes with a created event or an error, Contacts shows a result toast; on success, if `CALENDAR_SPA_URL` and an event id are available, the toast includes an "Open" button linking to `<CALENDAR_SPA_URL>/event/:eventId`.
+- Decided by: requester, Codex conversation, 2026-12-09 (updated 2026-12-10 for the result toast and event deep link).
+- Why: users can create an event and return to the same contact or list without changing tabs, and the result toast lets them jump straight to the created event.
+- Scope: desktop and mobile in @contacts/private, with the workplace SDK in @contacts/common and the Calendar intent service. The workplace discovers Calendar, while `CALENDAR_SPA_URL` is reused as the host template for `/event/:eventId` deep links.
+
+## 2026-12-09, [Architecture] Calendar intents use the registered Contacts origin
+
+- Decision: Contacts resolves the workplace from the SSO profile or `WORKPLACE_FQDN_FALLBACK` and reports a configuration mismatch before framing Calendar when the workplace names a different intent client origin.
+- Decided by: agent (Codex follow-up, 2026-12-09), to be confirmed by the Contacts maintainers.
+- Why: Calendar sends its handshake only to the origin the workplace names, and an unregistered local or external origin otherwise ends in a timeout.
+- Scope: @contacts/private Calendar intent and the workplace token-exchange and client-origin configuration.
+
+## 2026-12-09, [UI] The Calendar intent keeps enough height for its form
+
+- Decision: the Contacts dialog gives the Calendar iframe a starting height of 640 px, honors larger height requests, and limits the frame to the available viewport.
+- Decided by: agent (Codex follow-up, 2026-12-09), to be confirmed by the Contacts maintainers.
+- Why: a frame measured before its fields lay out can report only the height of the header and actions, which leaves no room for the fields.
+- Scope: desktop and mobile Calendar event dialog in @contacts/private.
+
+## 2026-12-09, [UI] The Calendar form fills the Contacts dialog
+
+- Decision: the Contacts dialog puts the Calendar frame directly at its edges, follows Calendar's resize requests within the viewport, and lets the Calendar page supply the visible surface once it takes over the close control.
+- Decided by: requester, Codex conversation, 2026-12-09, with Twake Chat as the visual reference.
+- Why: the Contacts backdrop and the Calendar form appear as one modal.
+- Scope: desktop and mobile Calendar event dialog in @contacts/private.
+
+## 2026-12-09, [UI] The Calendar loading dialog shows a loading circle
+
+- Decision: while the Calendar intent connects and loads its iframe (`onReady`), the Contacts dialog displays a centered `CircularProgress` indicator inside a taller dialog body without a visible title, keeping its accessible name and close control, then reveals the iframe so Calendar can display its own loading screen and form.
+- Decided by: requester, 2026-12-09.
+- Why: Calendar supplies the form heading when the intent opens, and a taller loading modal avoids an abrupt height jump before the form renders.
+- Scope: desktop and mobile Calendar event dialog in @contacts/private.
+
+## 2026-12-10, [Architecture] Calendar event links use the plural route
+
+- Decision: Replaces the decision of 2026-12-09, "Create event opens Calendar inside Contacts", for its deep-link path only. The success toast links to `<CALENDAR_SPA_URL>/events/:eventId` using Calendar's returned `uid`.
+- Decided by: agent (PR [#768](https://github.com/linagora/twake-contacts-frontend/pull/768#discussion_r4867266480)), to be confirmed by the Contacts maintainers.
+- Why: Calendar uses the plural route for existing events.
+- Scope: both, the result toast in @contacts/private, the deep-link helper in @contacts/common, and the Calendar intent response.
+
+## 2026-12-10, [Tech] Calendar intent diagnostics omit event payloads
+
+- Decision: Contacts logs status information for Calendar intent results and omits the event payload from diagnostics.
+- Decided by: agent (PR [#768](https://github.com/linagora/twake-contacts-frontend/pull/768#discussion_r4867266489)), to be confirmed by the Contacts maintainers.
+- Why: Calendar results can contain event titles, attendee details and video-conference links.
+- Scope: both, the Calendar event intent hook in @contacts/private.
 
 ## 2026-12-10, [Architecture] A Sentry report says what failed, never whom it concerned
 
