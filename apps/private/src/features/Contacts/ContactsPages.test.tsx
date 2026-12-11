@@ -240,8 +240,7 @@ describe('ContactPage', () => {
     })
     Object.assign(mockConfig, {
       MAIL_SPA_URL: 'https://mail.example.com',
-      CHAT_SPA_URL: 'https://chat.example.com/#/chat/@{target}',
-      CALENDAR_SPA_URL: 'https://calendar.example.com'
+      CHAT_SPA_URL: 'https://chat.example.com/#/chat/@{target}'
     })
   })
 

@@ -20,8 +20,8 @@ import { useI18n } from 'twake-i18n'
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
-import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
+import { useCreateCalendarEvent } from './CalendarEventIntent'
 
 interface ContactRowDropdownMenuProps {
   contact: Contact
@@ -44,6 +44,14 @@ const getChatTarget = (contact: Contact): string | undefined => {
   return matrixProfile?.value
 }
 
+interface MenuItemDescriptor {
+  key: string
+  icon: typeof Pen
+  label: string
+  onClick: () => void
+  disabled?: boolean
+}
+
 export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   contact,
   anchorEl,
@@ -56,9 +64,8 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   readOnly
 }) => {
   const { t } = useI18n()
+  const createCalendarEvent = useCreateCalendarEvent()
   const { isMobile } = useBreakpoints()
-  const isMenuOpen = Boolean(anchorEl)
-
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
@@ -67,96 +74,113 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   const firstEmail = getFirstEmail(contact)
   const chatTarget = getChatTarget(contact)
 
-  const handleSendMail = (): void => {
-    onClose()
-    if (!firstEmail) return
+  const runAndClose =
+    (fn: () => void): (() => void) =>
+    () => {
+      onClose()
+      fn()
+    }
 
-    composeMail(firstEmail)
-  }
-
-  const handleOpenChat = (): void => {
-    onClose()
-    if (!chatTarget) return
-
-    openChat(chatTarget, { workplaceFqdn })
-  }
-
-  const handleCreateEvent = (): void => {
-    onClose()
-    if (!firstEmail) return
-
-    openCalendarEvent(firstEmail, {
-      workplaceFqdn
-    })
-  }
+  const items: MenuItemDescriptor[] = [
+    ...(isMobile && !readOnly && onEdit
+      ? [
+          {
+            key: 'edit',
+            icon: Pen,
+            label: t('contacts.menu.edit'),
+            onClick: onEdit
+          }
+        ]
+      : []),
+    {
+      key: 'sendMail',
+      icon: EmailOpen,
+      label: t('contacts.menu.sendMail'),
+      disabled: !firstEmail,
+      onClick: runAndClose(() => {
+        if (firstEmail) composeMail(firstEmail)
+      })
+    },
+    ...(chatTarget
+      ? [
+          {
+            key: 'openChat',
+            icon: Discuss,
+            label: t('contacts.menu.openChat'),
+            onClick: runAndClose(() => openChat(chatTarget, { workplaceFqdn }))
+          }
+        ]
+      : []),
+    {
+      key: 'createEvent',
+      icon: CalendarToday,
+      label: t('contacts.menu.createEvent'),
+      disabled: !firstEmail,
+      onClick: runAndClose(() => {
+        if (firstEmail) createCalendarEvent?.(firstEmail)
+      })
+    },
+    ...(!readOnly && onOpenCopyDialog
+      ? [
+          {
+            key: 'copy',
+            icon: Copy,
+            label: t('contacts.copyContact.title'),
+            onClick: onOpenCopyDialog
+          }
+        ]
+      : []),
+    ...(!readOnly && onOpenMoveDialog
+      ? [
+          {
+            key: 'move',
+            icon: Moveto,
+            label: t('contacts.moveContact.title'),
+            onClick: onOpenMoveDialog
+          }
+        ]
+      : []),
+    ...(onExport
+      ? [
+          {
+            key: 'export',
+            icon: Download,
+            label: t('contacts.menu.export'),
+            onClick: onExport
+          }
+        ]
+      : []),
+    ...(!readOnly
+      ? [
+          {
+            key: 'delete',
+            icon: Trash,
+            label: t('contacts.menu.delete'),
+            onClick: onOpenDeleteDialog
+          }
+        ]
+      : [])
+  ]
 
   return (
     <ActionsMenu
       ref={{ current: anchorEl }}
-      open={isMenuOpen}
+      open={Boolean(anchorEl)}
       onClose={onClose}
       onClick={e => e.stopPropagation()}
     >
-      {isMobile && !readOnly && onEdit && (
-        <ActionsMenuItem onClick={onEdit}>
+      {items.map(item => (
+        <ActionsMenuItem
+          key={item.key}
+          onClick={item.onClick}
+          disabled={item.disabled}
+        >
           <ListItemIcon>
-            <Icon icon={Pen} />
+            <Icon icon={item.icon} />
           </ListItemIcon>
-          <ListItemText>{t('contacts.menu.edit')}</ListItemText>
+          <ListItemText>{item.label}</ListItemText>
         </ActionsMenuItem>
-      )}
-      <ActionsMenuItem onClick={handleSendMail} disabled={!firstEmail}>
-        <ListItemIcon>
-          <Icon icon={EmailOpen} />
-        </ListItemIcon>
-        <ListItemText>{t('contacts.menu.sendMail')}</ListItemText>
-      </ActionsMenuItem>
-      {chatTarget && (
-        <ActionsMenuItem onClick={handleOpenChat}>
-          <ListItemIcon>
-            <Icon icon={Discuss} />
-          </ListItemIcon>
-          <ListItemText>{t('contacts.menu.openChat')}</ListItemText>
-        </ActionsMenuItem>
-      )}
-      <ActionsMenuItem onClick={handleCreateEvent} disabled={!firstEmail}>
-        <ListItemIcon>
-          <Icon icon={CalendarToday} />
-        </ListItemIcon>
-        <ListItemText>{t('contacts.menu.createEvent')}</ListItemText>
-      </ActionsMenuItem>
-      {!readOnly && onOpenCopyDialog && (
-        <ActionsMenuItem onClick={onOpenCopyDialog}>
-          <ListItemIcon>
-            <Icon icon={Copy} />
-          </ListItemIcon>
-          <ListItemText>{t('contacts.copyContact.title')}</ListItemText>
-        </ActionsMenuItem>
-      )}
-      {!readOnly && onOpenMoveDialog && (
-        <ActionsMenuItem onClick={onOpenMoveDialog}>
-          <ListItemIcon>
-            <Icon icon={Moveto} />
-          </ListItemIcon>
-          <ListItemText>{t('contacts.moveContact.title')}</ListItemText>
-        </ActionsMenuItem>
-      )}
-      {onExport && (
-        <ActionsMenuItem onClick={onExport}>
-          <ListItemIcon>
-            <Icon icon={Download} />
-          </ListItemIcon>
-          <ListItemText>{t('contacts.menu.export')}</ListItemText>
-        </ActionsMenuItem>
-      )}
-      {!readOnly && (
-        <ActionsMenuItem onClick={onOpenDeleteDialog}>
-          <ListItemIcon>
-            <Icon icon={Trash} />
-          </ListItemIcon>
-          <ListItemText>{t('contacts.menu.delete')}</ListItemText>
-        </ActionsMenuItem>
-      )}
+      ))}
     </ActionsMenu>
   )
 }

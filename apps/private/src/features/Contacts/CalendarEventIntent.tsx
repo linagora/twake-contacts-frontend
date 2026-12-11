@@ -1,0 +1,259 @@
+import { useAppSelector } from '@common/app/hooks'
+import {
+  getCalendarEventUrl,
+  openCalendarEvent
+} from '@common/utils/calendarSpaUrl'
+import { Cross, Icon } from '@linagora/twake-icons'
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogCloseButton,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Snackbar,
+  useBreakpoints
+} from '@linagora/twake-mui'
+import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import type { JSX, PropsWithChildren } from 'react'
+import { useI18n } from 'twake-i18n'
+import {
+  type EventResult,
+  type OpenFailure,
+  useCalendarEventIntent
+} from './useCalendarEventIntent'
+
+const FAILURE_MESSAGE_KEYS: Record<OpenFailure, string> = {
+  workplaceUnavailable: 'contacts.menu.createEventWorkplaceUnavailable',
+  originMismatch: 'contacts.menu.createEventOriginMismatch',
+  failed: 'contacts.menu.createEventFailed'
+}
+
+type EventResultToast = EventResult & { id: number }
+
+type OpenCalendarEvent = (email: string) => void
+const CalendarEventContext = createContext<OpenCalendarEvent | null>(null)
+
+export const useCreateCalendarEvent = (): OpenCalendarEvent | null =>
+  useContext(CalendarEventContext)
+
+function CalendarEventResultSnackbar({
+  resultToast,
+  localpart,
+  workplaceFqdn,
+  onClose
+}: {
+  resultToast: EventResultToast
+  localpart?: string
+  workplaceFqdn?: string
+  onClose: () => void
+}): JSX.Element {
+  const { t } = useI18n()
+  const eventId =
+    resultToast.severity === 'success' ? resultToast.eventId : null
+  const canOpenEvent = Boolean(
+    eventId && getCalendarEventUrl(eventId, { localpart, workplaceFqdn })
+  )
+  const messageKey =
+    resultToast.severity === 'success'
+      ? 'contacts.menu.createEventSuccess'
+      : 'contacts.menu.createEventFailed'
+
+  const handleOpen = (): void => {
+    onClose()
+    if (eventId) {
+      openCalendarEvent(eventId, { localpart, workplaceFqdn })
+    }
+  }
+
+  return (
+    <Snackbar
+      key={resultToast.id}
+      open
+      autoHideDuration={6000}
+      onClose={(_event, reason) => {
+        if (reason !== 'clickaway') onClose()
+      }}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+    >
+      <Alert
+        variant="filled"
+        severity={resultToast.severity}
+        action={
+          <>
+            {canOpenEvent && (
+              <Button
+                variant="text"
+                color="inherit"
+                size="small"
+                onClick={handleOpen}
+              >
+                {t('contacts.menu.openEvent')}
+              </Button>
+            )}
+            <IconButton
+              color="inherit"
+              size="small"
+              aria-label={t('contacts.form.close')}
+              onClick={onClose}
+            >
+              <Icon icon={Cross} />
+            </IconButton>
+          </>
+        }
+      >
+        {t(messageKey)}
+      </Alert>
+    </Snackbar>
+  )
+}
+
+export function CalendarEventIntentProvider({
+  children
+}: PropsWithChildren): JSX.Element {
+  const userEmail = useAppSelector(state => state.user.userData?.email)
+  const workplaceFqdn = useAppSelector(
+    state => state.user.userData?.workplaceFqdn
+  )
+  const localpart = userEmail?.split('@')[0]
+  const [attendee, setAttendee] = useState<string | null>(null)
+  const [resultToast, setResultToast] = useState<EventResultToast | null>(null)
+  const nextToastId = useRef(0)
+  const open = useCallback((email: string) => {
+    setAttendee(current => current ?? email)
+  }, [])
+  const close = useCallback(() => setAttendee(null), [])
+  const showResult = useCallback((result: EventResult) => {
+    nextToastId.current += 1
+    setResultToast({ ...result, id: nextToastId.current })
+  }, [])
+  const closeToast = useCallback(() => setResultToast(null), [])
+
+  return (
+    <CalendarEventContext.Provider value={open}>
+      {children}
+      {attendee && (
+        <CalendarEventDialog
+          attendee={attendee}
+          onClose={close}
+          onResult={showResult}
+        />
+      )}
+      {resultToast && (
+        <CalendarEventResultSnackbar
+          resultToast={resultToast}
+          localpart={localpart}
+          workplaceFqdn={workplaceFqdn}
+          onClose={closeToast}
+        />
+      )}
+    </CalendarEventContext.Provider>
+  )
+}
+
+function getDialogPaperProps(
+  title: string,
+  showClose: boolean
+): {
+  'aria-label': string
+  elevation?: number
+  className?: string
+} {
+  const base = { 'aria-label': title }
+  if (showClose) return base
+  return {
+    ...base,
+    elevation: 0,
+    className: 'u-w-auto u-bg-transparent u-ov-hidden'
+  }
+}
+
+function CalendarEventDialogBody({
+  failure,
+  ready,
+  title,
+  setContainer
+}: {
+  failure: OpenFailure | null
+  ready: boolean
+  title: string
+  setContainer: (node: HTMLDivElement | null) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  if (failure) {
+    return (
+      <DialogContent>
+        <Alert severity="error">{t(FAILURE_MESSAGE_KEYS[failure])}</Alert>
+      </DialogContent>
+    )
+  }
+
+  return (
+    <>
+      {!ready && (
+        <DialogContent className="u-flex u-flex-items-center u-flex-justify-center u-p-2 u-mih-6">
+          <CircularProgress aria-label={title} />
+        </DialogContent>
+      )}
+      <Box
+        ref={setContainer}
+        className={ready ? 'u-flex' : 'u-pos-absolute u-o-0'}
+        inert={!ready}
+      />
+    </>
+  )
+}
+
+function CalendarEventDialog({
+  attendee,
+  onClose,
+  onResult
+}: {
+  attendee: string
+  onClose: () => void
+  onResult: (result: EventResult) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  const { isMobile } = useBreakpoints()
+  const title = t('contacts.menu.createEvent')
+  const { setContainer, ready, failure, serviceOwnsClose } =
+    useCalendarEventIntent({
+      attendee,
+      title,
+      isMobile,
+      onClose,
+      onResult
+    })
+  const showClose = Boolean(failure) || !serviceOwnsClose
+
+  return (
+    <Dialog
+      open
+      onClose={showClose ? onClose : undefined}
+      slotProps={{ paper: getDialogPaperProps(title, showClose) }}
+      size={showClose ? 'medium' : 'full'}
+      maxWidth={false}
+      fullWidth={showClose}
+      fullScreen={isMobile}
+    >
+      {failure && (
+        <DialogTitle className="dialogTitleWithClose">{title}</DialogTitle>
+      )}
+      {showClose && (
+        <DialogCloseButton
+          aria-label={t('contacts.form.close')}
+          onClick={onClose}
+        />
+      )}
+      <CalendarEventDialogBody
+        failure={failure}
+        ready={ready}
+        title={title}
+        setContainer={setContainer}
+      />
+    </Dialog>
+  )
+}
