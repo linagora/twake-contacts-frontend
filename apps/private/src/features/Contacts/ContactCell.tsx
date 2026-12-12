@@ -11,7 +11,6 @@ import {
 } from '@linagora/twake-mui'
 import {
   generateMailComposerUrl,
-  generateCalendarEventUrl,
   resolveChatSpaUrl
 } from '@linagora/twake-utils'
 import React from 'react'
@@ -20,6 +19,7 @@ import { useAppSelector } from '@common/app/hooks'
 import { ContactRowActions } from './ContactRowActions'
 import { ContactAvatar } from './ContactAvatar'
 import { ContactNamePopover } from './ContactNamePopover'
+import { useCreateCalendarEvent } from './CalendarEventIntent'
 
 interface ContactCellProps {
   row?: VirtualizedTableRow
@@ -27,15 +27,90 @@ interface ContactCellProps {
   cell?: unknown
 }
 
+function resolveContactMailUrl(
+  email?: string,
+  workplaceFqdn?: string
+): string | null {
+  if (!email || !config.MAIL_SPA_URL) return null
+  return generateMailComposerUrl(config.MAIL_SPA_URL, [email], {
+    workplaceFqdn,
+    workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
+  })
+}
+
+function resolveContactChatUrl(
+  contact: ContactEntry['contact'],
+  workplaceFqdn?: string
+): string | null {
+  const chatTarget = contact.socialProfiles?.find(
+    p => p.type?.toLowerCase() === 'matrix'
+  )?.value
+  if (!chatTarget || !config.CHAT_SPA_URL) return null
+  return resolveChatSpaUrl(config.CHAT_SPA_URL, {
+    target: chatTarget,
+    workplaceFqdn,
+    workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
+  })
+}
+
+function ContactDisplayNameCell({
+  contact
+}: {
+  contact: ContactEntry['contact']
+}): React.ReactElement {
+  const { t } = useI18n()
+  const createCalendarEvent = useCreateCalendarEvent()
+  const workplaceFqdn = useAppSelector(
+    state => state.user.userData?.workplaceFqdn
+  )
+  const firstEmail = contact.emails[0]?.value
+  const mailUrl = resolveContactMailUrl(firstEmail, workplaceFqdn)
+  const chatUrl = resolveContactChatUrl(contact, workplaceFqdn)
+
+  const nameElement = (
+    <Stack direction="row" spacing={2}>
+      <ContactAvatar size="s" displayName={contact.displayName} />
+      <Typography className="u-maw-6" noWrap>
+        {contact.displayName}
+      </Typography>
+    </Stack>
+  )
+
+  const hasActions = [mailUrl, firstEmail, chatUrl].some(Boolean)
+  if (!hasActions) {
+    return nameElement
+  }
+
+  return (
+    <ContactNamePopover name={contact.displayName} email={firstEmail ?? ''}>
+      {nameElement}
+      <ContactPopover.Actions>
+        <ContactPopover.EmailAction
+          url={mailUrl ?? undefined}
+          disabled={!mailUrl}
+        />
+        <ContactPopover.CalendarAction
+          onClick={() => {
+            if (firstEmail) createCalendarEvent?.(firstEmail)
+          }}
+          disabled={!firstEmail}
+          label={t('contacts.menu.createEvent')}
+        />
+        <ContactPopover.ChatAction
+          url={chatUrl ?? undefined}
+          disabled={!chatUrl}
+          label={t('contacts.menu.openChat')}
+        />
+      </ContactPopover.Actions>
+    </ContactNamePopover>
+  )
+}
+
 export const ContactCell: React.FC<ContactCellProps> = ({
   row,
   column,
   cell
 }) => {
-  const { t } = useI18n()
-  const workplaceFqdn = useAppSelector(
-    state => state.user.userData?.workplaceFqdn
-  )
   if (!row || !column) return null
   if (row.loadingMore) {
     return column.skeleton ?? <Skeleton animation="wave" variant="text" />
@@ -43,73 +118,8 @@ export const ContactCell: React.FC<ContactCellProps> = ({
   const { contact, addressBookId } = row as unknown as ContactEntry
 
   switch (column.id) {
-    case 'contact.displayName': {
-      const firstEmail = contact.emails[0]?.value
-      const matrixProfile = contact.socialProfiles?.find(
-        p => p.type?.toLowerCase() === 'matrix'
-      )
-      const chatTarget = matrixProfile?.value
-
-      const mailUrl =
-        firstEmail && config.MAIL_SPA_URL
-          ? generateMailComposerUrl(config.MAIL_SPA_URL, [firstEmail], {
-              workplaceFqdn,
-              workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
-            })
-          : null
-      const calendarUrl =
-        firstEmail && config.CALENDAR_SPA_URL
-          ? generateCalendarEventUrl(config.CALENDAR_SPA_URL, [firstEmail], {
-              workplaceFqdn,
-              workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
-            })
-          : null
-      const chatUrl =
-        chatTarget && config.CHAT_SPA_URL
-          ? resolveChatSpaUrl(config.CHAT_SPA_URL, {
-              target: chatTarget,
-              workplaceFqdn,
-              workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
-            })
-          : null
-
-      const hasActions = mailUrl ?? calendarUrl ?? chatUrl
-
-      const nameElement = (
-        <Stack direction="row" spacing={2}>
-          <ContactAvatar size="s" displayName={contact.displayName} />
-          <Typography className="u-maw-6" noWrap>
-            {contact.displayName}
-          </Typography>
-        </Stack>
-      )
-
-      if (!hasActions) {
-        return nameElement
-      }
-
-      return (
-        <ContactNamePopover name={contact.displayName} email={firstEmail ?? ''}>
-          {nameElement}
-          <ContactPopover.Actions>
-            <ContactPopover.EmailAction
-              url={mailUrl ?? undefined}
-              disabled={!mailUrl}
-            />
-            <ContactPopover.CalendarAction
-              url={calendarUrl ?? undefined}
-              disabled={!calendarUrl}
-              label={t('contacts.menu.createEvent')}
-            />
-            <ContactPopover.ChatAction
-              url={chatUrl ?? undefined}
-              disabled={!chatUrl}
-              label={t('contacts.menu.openChat')}
-            />
-          </ContactPopover.Actions>
-        </ContactNamePopover>
-      )
-    }
+    case 'contact.displayName':
+      return <ContactDisplayNameCell contact={contact} />
     case 'contact.categories':
       return (
         <Stack direction="row" spacing={1}>

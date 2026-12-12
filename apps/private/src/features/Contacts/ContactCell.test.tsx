@@ -17,6 +17,11 @@ import ruLocale from '@common/locales/ru.json'
 import viLocale from '@common/locales/vi.json'
 import { ContactCell } from './ContactCell'
 
+const createCalendarEvent = vi.hoisted(() => vi.fn())
+vi.mock('./CalendarEventIntent', () => ({
+  useCreateCalendarEvent: () => createCalendarEvent
+}))
+
 const mockConfig = vi.hoisted((): Record<string, unknown> => ({}))
 vi.mock('@common/config', async importOriginal => {
   const actual = await importOriginal<typeof import('@common/config')>()
@@ -108,12 +113,10 @@ describe('ContactCell', () => {
     }
 
     beforeEach(() => {
-      mockConfig.CALENDAR_SPA_URL = 'https://calendar.example.com'
       mockConfig.CHAT_SPA_URL = 'https://chat.example.com'
     })
 
     afterEach(() => {
-      delete mockConfig.CALENDAR_SPA_URL
       delete mockConfig.CHAT_SPA_URL
     })
 
@@ -125,7 +128,7 @@ describe('ContactCell', () => {
         fireEvent.click(screen.getByText('Anna Default'))
 
         expect(
-          screen.getByRole('link', {
+          screen.getByRole('button', {
             name: locales[lang].contacts.menu.createEvent
           })
         ).toBeInTheDocument()
@@ -137,14 +140,23 @@ describe('ContactCell', () => {
       }
     )
 
+    it('opens the calendar intent with the contact email', () => {
+      renderChatCell('en')
+      fireEvent.click(screen.getByText('Anna Default'))
+      fireEvent.click(
+        screen.getByRole('button', { name: enLocale.contacts.menu.createEvent })
+      )
+      expect(createCalendarEvent).toHaveBeenCalledWith('anna@example.com')
+    })
+
     it.each([
-      ['calendar', enLocale.contacts.menu.createEvent],
-      ['chat', enLocale.contacts.menu.openChat]
-    ])('shows a single tooltip on the %s action', async (_, label) => {
+      ['calendar', 'button', enLocale.contacts.menu.createEvent],
+      ['chat', 'link', enLocale.contacts.menu.openChat]
+    ])('shows a single tooltip on the %s action', async (_, role, label) => {
       renderChatCell('en')
       fireEvent.click(screen.getByText('Anna Default'))
 
-      fireEvent.mouseOver(screen.getByRole('link', { name: label }))
+      fireEvent.mouseOver(screen.getByRole(role, { name: label }))
 
       expect(await screen.findByRole('tooltip')).toHaveTextContent(label)
       expect(screen.getAllByRole('tooltip')).toHaveLength(1)

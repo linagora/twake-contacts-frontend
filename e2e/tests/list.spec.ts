@@ -1,6 +1,10 @@
 import { DeleteContactDialog, LoginPage } from '../pages'
 import { DEFAULT_BOOK, READ_ONLY, READ_WRITE } from '../support/dav'
 import { expect, test } from '../support/fixtures'
+import {
+  expectCalendarIntent,
+  mockCalendarIntent
+} from '../support/calendarIntent'
 import { popupUrl } from '../support/popups'
 
 const JANE = {
@@ -165,11 +169,12 @@ test.describe('LIST contact list', () => {
     ])
   })
 
-  test('LIST-06 the More actions menu opens the other apps', async ({
+  test('LIST-06 the More actions menu launches mail, Calendar and chat', async ({
     page,
     user,
     dav
   }) => {
+    await mockCalendarIntent(page)
     await dav.createAddressBook({ id: 'qa-book', name: 'QA Book' })
     await dav.putContact('qa-book', JANE)
     const contacts = await new LoginPage(page).loginAs(user)
@@ -185,9 +190,9 @@ test.describe('LIST contact list', () => {
       'http://mail.e2e.local/mailto/?uri=mailto%3Ajane.doe%40example.com'
     )
     await expect(page.getByRole('menu')).toBeHidden()
-    expect(await choose('Create event')).toBe(
-      'http://calendar.e2e.local/newEvent?attendee=jane.doe%40example.com'
-    )
+    const menu = await contacts.openRowMenu('Jane Doe')
+    await menu.getByRole('menuitem', { name: 'Create event' }).click()
+    await expectCalendarIntent(page, 'jane.doe@example.com')
     expect(await choose('Open chat')).toBe('http://chat.e2e.local/#/chat/@jane')
     await expect(page).toHaveURL('/contacts/qa-book')
     await expect(page.getByRole('menu')).toBeHidden()

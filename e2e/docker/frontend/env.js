@@ -29,7 +29,6 @@ var LANG = 'en'
 // Nothing answers on these: they only let the links to the other apps be checked
 var MAIL_SPA_URL = 'http://mail.e2e.local'
 var CHAT_SPA_URL = 'http://chat.e2e.local/#/chat/@{target}'
-var CALENDAR_SPA_URL = 'http://calendar.e2e.local'
 var WORKPLACE_FQDN_FALLBACK = '{localpart}.e2e.local'
 
 // Not used by the e2e stack, listed for completeness (see README "Configuring the Application")
