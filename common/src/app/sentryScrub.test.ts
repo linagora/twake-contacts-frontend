@@ -90,8 +90,57 @@ describe('scrubText', () => {
     )
   })
 
+  it('replaces percent-encoded email addresses', () => {
+    expect(scrubText('card jean.dupont%40example.com.vcf missing')).toBe(
+      'card [email] missing'
+    )
+  })
+
+  it('replaces the email address following an @ without domain', () => {
+    expect(scrubText('a@b@jean.dupont.fr')).toBe('a@[email]')
+  })
+
+  it('drops a query string embedded in free text', () => {
+    expect(scrubText('GET files?name=Jean.vcf?x failed')).toBe(
+      'GET files failed'
+    )
+  })
+
+  it('keeps a question mark not followed by a parameter', () => {
+    expect(scrubText('Import failed: what?? really?')).toBe(
+      'Import failed: what?? really?'
+    )
+  })
+
   it('keeps a message without identifier as is', () => {
     expect(scrubText('Import failed: what?')).toBe('Import failed: what?')
+  })
+
+  describe('scrubs long inputs in linear time', () => {
+    const LENGTH = 100_000
+    const MAX_DURATION_MS = 500
+
+    function expectFastScrub(text: string): void {
+      const start = performance.now()
+      scrubText(text)
+      expect(performance.now() - start).toBeLessThan(MAX_DURATION_MS)
+    }
+
+    it('on a long run of word characters without @', () => {
+      expectFastScrub('a'.repeat(LENGTH))
+    })
+
+    it('on a long run of encoded @ without domain dot', () => {
+      expectFastScrub('a%40'.repeat(LENGTH / 4))
+    })
+
+    it('on a long run of question marks without =', () => {
+      expectFastScrub('?'.repeat(LENGTH))
+    })
+
+    it('on a long query string with many =', () => {
+      expectFastScrub(`?${'a='.repeat(LENGTH / 2)}`)
+    })
   })
 })
 

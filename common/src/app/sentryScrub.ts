@@ -38,8 +38,18 @@ const ADDRESS_BOOKS_PATH = /(addressbooks)((?:\/[^/\s?#"'<>]+)+)/g
 const USER_CONTACTS_PATH = /(dav\/contacts)((?:\/[^/\s?#"'<>]+)+)/g
 /** `api/entity/<userId>`, the lookup of the owner of a shared book. */
 const ENTITY_PATH = /(api\/entity)\/[^/\s?#"'<>]+/g
-const QUERY_STRING = /\?[^\s#"'<>]*=[^\s#"'<>]*/g
-const EMAIL_ADDRESS = /[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
+/**
+ * A `?` and the rest of its token; only dropped when it holds a `=` (see
+ * dropQueryString). Testing for the `=` in the pattern would rescan the rest of
+ * the token from every `?`, in quadratic time.
+ */
+const QUERY_STRING_CANDIDATE = /\?[^\s#"'<>]*/g
+/**
+ * Starts at the beginning of a run of local-part characters only: starting
+ * inside the run would rescan it to its end from every position, in quadratic
+ * time, for a long run without `@`.
+ */
+const EMAIL_ADDRESS = /(?<![\w.%+-])[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
 const ABSOLUTE_URL = /\bhttps?:\/\/[^\s"'<>]+/gi
 const URL_ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i
 /** `[name="value"]`: the value ends at its own quote followed by `]`, it may contain the other quote. */
@@ -68,12 +78,16 @@ function replaceDavSegments(
   return [root, ...placeholders].join('/')
 }
 
+function dropQueryString(candidate: string): string {
+  return candidate.includes('=') ? '' : candidate
+}
+
 function scrubIdentifiers(text: string): string {
   return text
     .replace(ADDRESS_BOOKS_PATH, replaceDavSegments)
     .replace(USER_CONTACTS_PATH, replaceDavSegments)
     .replace(ENTITY_PATH, '$1/:userId')
-    .replace(QUERY_STRING, '')
+    .replace(QUERY_STRING_CANDIDATE, dropQueryString)
     .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
 }
 
