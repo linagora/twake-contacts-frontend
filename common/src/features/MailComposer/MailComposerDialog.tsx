@@ -1,5 +1,6 @@
 import { config } from '@common/config'
 import { openMailComposer } from '@common/utils/mailSpaUrl'
+import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
 import type { Sdk } from '@linagora/twake-sdk'
 import {
   Box,
@@ -9,6 +10,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Typography,
   useBreakpoints
 } from '@linagora/twake-mui'
 import { useEffect, useRef, useState } from 'react'
@@ -28,8 +30,8 @@ interface MailComposerDialogProps {
 }
 
 /**
- * loading: the dialog opens blank, Twake Mail loading in it hidden, so that
- * no loading screen shows; ready: the composer shows
+ * loading: the dialog shows a skeleton of the composer, Twake Mail loading in
+ * it hidden; ready: the composer of Twake Mail shows
  */
 type ComposerStatus = 'loading' | 'ready' | 'failed'
 
@@ -116,6 +118,25 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
       >
         {t('contacts.mailComposer.title')}
       </DialogTitle>
+      {status === 'loading' && (
+        <Box className="u-flex-auto u-ov-hidden">
+          {/* The skeleton is hidden from assistive technologies: say it here */}
+          <Typography role="status" className="u-visuallyhidden">
+            {t('contacts.mailComposer.loading')}
+          </Typography>
+          <MailComposerSkeleton
+            data-testid="mail-composer-skeleton"
+            to={to}
+            isMobile={isMobile}
+            labels={{
+              title: t('contacts.mailComposer.newMessage'),
+              subject: t('contacts.mailComposer.subject'),
+              send: t('contacts.mailComposer.send'),
+              loading: t('contacts.mailComposer.loading')
+            }}
+          />
+        </Box>
+      )}
       {isFailed && (
         <>
           <DialogContent>
@@ -138,6 +159,7 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
       <Box
         ref={setContainer}
         data-testid="mail-composer-frame"
+        aria-busy={status === 'loading'}
         className={`u-flex u-flex-auto u-ov-hidden${status === 'ready' ? '' : ' u-hide'}`}
       />
     </Dialog>

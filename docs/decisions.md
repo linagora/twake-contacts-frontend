@@ -178,3 +178,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (session for [#771](https://github.com/linagora/twake-contacts-frontend/issues/771)), following the GDPR audit of twake-qa, to be confirmed by chibenwa
 - Why: the error-monitoring service is often a separate SaaS; it must not receive identifiers, email addresses or names of third parties beyond what debugging needs (GDPR Art. 5(1)(c), 25, 28).
 - Scope: @contacts/common (`app/sentry.ts`, `app/sentryScrub.ts`, `uploadImportFile` of `ContactsDao.ts`), README.
+
+## 2026-12-11, [UX] A skeleton of the composer shows while Twake Mail loads
+
+- Decision: the dialog of the intent `CREATE io.cozy.mails` shows `MailComposerSkeleton` of `@linagora/twake-app-skeleton/mail` until Twake Mail is ready, instead of opening blank: the composer with every control greyed, and a grey text saying that Twake Mail is opening.
+- Decided by: [#762](https://github.com/linagora/twake-contacts-frontend/issues/762)
+- Why: Twake Mail takes seconds to load in its frame, and an empty dialog does not say so. The skeleton lives in twake-libs so that Calendar shows the same one.
+- Scope: both, `MailComposerDialog.tsx` of @contacts/common.
