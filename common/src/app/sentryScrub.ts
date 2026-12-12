@@ -38,8 +38,16 @@ const ADDRESS_BOOKS_PATH = /(addressbooks)((?:\/[^/\s?#"'<>]+)+)/g
 const USER_CONTACTS_PATH = /(dav\/contacts)((?:\/[^/\s?#"'<>]+)+)/g
 /** `api/entity/<userId>`, the lookup of the owner of a shared book. */
 const ENTITY_PATH = /(api\/entity)\/[^/\s?#"'<>]+/g
-const QUERY_STRING = /\?[^\s#"'<>]*=[^\s#"'<>]*/g
-const EMAIL_ADDRESS = /[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
+/**
+ * From a `?` to the end of the URL token, dropped when it holds a `=`: a single
+ * run per token, so a long token is scanned once, not once per `?`.
+ */
+const QUERY_CANDIDATE = /\?[^\s#"'<>]*/g
+/**
+ * Starts at the beginning of a run of local-part characters only: a long run
+ * without `@` is scanned once, not once per character.
+ */
+const EMAIL_ADDRESS = /(?<![\w.%+-])[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
 const ABSOLUTE_URL = /\bhttps?:\/\/[^\s"'<>]+/gi
 const URL_ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i
 /** `[name="value"]`: the value ends at its own quote followed by `]`, it may contain the other quote. */
@@ -73,8 +81,12 @@ function scrubIdentifiers(text: string): string {
     .replace(ADDRESS_BOOKS_PATH, replaceDavSegments)
     .replace(USER_CONTACTS_PATH, replaceDavSegments)
     .replace(ENTITY_PATH, '$1/:userId')
-    .replace(QUERY_STRING, '')
+    .replace(QUERY_CANDIDATE, dropQueryString)
     .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
+}
+
+function dropQueryString(candidate: string): string {
+  return candidate.includes('=') ? '' : candidate
 }
 
 function stripQueryAndFragment(url: string): string {
