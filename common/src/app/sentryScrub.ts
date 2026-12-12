@@ -38,8 +38,19 @@ const ADDRESS_BOOKS_PATH = /(addressbooks)((?:\/[^/\s?#"'<>]+)+)/g
 const USER_CONTACTS_PATH = /(dav\/contacts)((?:\/[^/\s?#"'<>]+)+)/g
 /** `api/entity/<userId>`, the lookup of the owner of a shared book. */
 const ENTITY_PATH = /(api\/entity)\/[^/\s?#"'<>]+/g
-const QUERY_STRING = /\?[^\s#"'<>]*=[^\s#"'<>]*/g
-const EMAIL_ADDRESS = /[\w.%+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi
+/**
+ * From a `?` to the end of the URL token, dropped when it holds a `=`: a single
+ * run per token, so a long token is scanned once, not once per `?`.
+ */
+const QUERY_CANDIDATE = /\?[^\s#"'<>]*/g
+/**
+ * A run of the characters an email address is made of: each run is matched
+ * once, then scanned for addresses from separator to separator, so a long run
+ * is scanned in linear time. No lookbehind: Safari before 16.4 cannot parse it.
+ */
+const EMAIL_CHARACTERS = /[\w.%+@-]+/g
+const EMAIL_SEPARATOR = /(@|%40)/i
+const EMAIL_DOMAIN = /^[\w-]+(?:\.[\w-]+)+/
 const ABSOLUTE_URL = /\bhttps?:\/\/[^\s"'<>]+/gi
 const URL_ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i
 /** `[name="value"]`: the value ends at its own quote followed by `]`, it may contain the other quote. */
@@ -73,8 +84,54 @@ function scrubIdentifiers(text: string): string {
     .replace(ADDRESS_BOOKS_PATH, replaceDavSegments)
     .replace(USER_CONTACTS_PATH, replaceDavSegments)
     .replace(ENTITY_PATH, '$1/:userId')
-    .replace(QUERY_STRING, '')
-    .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
+    .replace(QUERY_CANDIDATE, dropQueryString)
+    .replace(EMAIL_CHARACTERS, scrubEmailAddresses)
+}
+
+interface EmailScan {
+  /** The part of the run already scanned, addresses replaced. */
+  readonly scanned: string
+  /** Since the last `@` or address: the local part of the next address. */
+  readonly localPart: string
+}
+
+function scanSeparator(
+  scan: EmailScan,
+  separator: string,
+  following: string
+): EmailScan {
+  const domain = EMAIL_DOMAIN.exec(following)?.[0]
+  if (scan.localPart && domain)
+    return {
+      scanned: scan.scanned + EMAIL_PLACEHOLDER,
+      localPart: following.slice(domain.length)
+    }
+  if (separator === '@')
+    return {
+      scanned: scan.scanned + scan.localPart + separator,
+      localPart: following
+    }
+  return { ...scan, localPart: scan.localPart + separator + following }
+}
+
+/**
+ * Replaces the addresses of a run, each as soon as it ends: a second address
+ * right after a first one (`a@b.org+c@d.org`) is replaced too.
+ */
+function scrubEmailAddresses(run: string): string {
+  // split with a capturing pattern: rest alternates separators and the text that follows them
+  const [first, ...rest] = run.split(EMAIL_SEPARATOR)
+  const separators = rest.filter((_, index) => index % 2 === 0)
+  const scan = separators.reduce(
+    (current, separator, index) =>
+      scanSeparator(current, separator, rest[2 * index + 1]),
+    { scanned: '', localPart: first }
+  )
+  return scan.scanned + scan.localPart
+}
+
+function dropQueryString(candidate: string): string {
+  return candidate.includes('=') ? '' : candidate
 }
 
 function stripQueryAndFragment(url: string): string {

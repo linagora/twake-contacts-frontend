@@ -93,6 +93,49 @@ describe('scrubText', () => {
   it('keeps a message without identifier as is', () => {
     expect(scrubText('Import failed: what?')).toBe('Import failed: what?')
   })
+
+  it('replaces URL-encoded and prefixed email addresses', () => {
+    expect(
+      scrubText('to=<jean.dupont%40example.com> (x+y@mail.example.org)')
+    ).toBe('to=<[email]> ([email])')
+  })
+
+  it('replaces an email address right after another one', () => {
+    expect(scrubText('first@example.com+second@example.org')).toBe(
+      '[email][email]'
+    )
+  })
+
+  it('replaces an email address whose local part holds an encoded at sign', () => {
+    expect(scrubText('a%40b@example.com')).toBe('[email]')
+  })
+
+  it('keeps an at sign without domain', () => {
+    expect(scrubText('user@ and @handle, x@y')).toBe('user@ and @handle, x@y')
+  })
+
+  it('drops a query string starting at its first question mark', () => {
+    expect(scrubText('/api/files?a?name=card.vcf done')).toBe('/api/files done')
+  })
+
+  it('keeps question marks not followed by a query string', () => {
+    expect(scrubText('what? really?really')).toBe('what? really?really')
+  })
+
+  it('scrubs a long text without email address nor query string in linear time', () => {
+    const length = 50_000
+    const texts = [
+      'a'.repeat(length),
+      '?a'.repeat(length / 2),
+      'a@'.repeat(length / 2),
+      `${'a'.repeat(length)}@`
+    ]
+
+    const start = performance.now()
+    texts.forEach(text => expect(scrubText(text)).toBe(text))
+
+    expect(performance.now() - start).toBeLessThan(500)
+  })
 })
 
 describe('scrubBreadcrumb', () => {
