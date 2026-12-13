@@ -9,6 +9,10 @@ field of `package.json`.
 
 ## [Unreleased]
 
+### Upgrade instructions
+
+- To open the Twake Mail composer inside Contacts when sending an email, an app of the workplace must declare the intent `CREATE io.cozy.mails` (mailng with its `mailng.embedded-app-url` flag), and the `contacts.embedded-app-url` flag of contactsng must be set to the URL of Contacts. Otherwise "Send email" opens a new tab as before ([#763](https://github.com/linagora/twake-contacts-frontend/pull/763))
+
 ### Added
 
 - Address book page header with its sharing status and the actions of the sidebar
@@ -46,6 +50,9 @@ field of `package.json`.
 - An information alert tells who will be able to see the contact when copying or moving it to a shared address book ([#721](https://github.com/linagora/twake-contacts-frontend/pull/721))
 - The contact page header has a "More actions" button with the actions of a contact row: send an email, open a chat, create an event, copy, move, export and delete (read-only address books offer all but copy, move and delete); a contact moved from its page is shown in its new address book ([#735](https://github.com/linagora/twake-contacts-frontend/pull/735))
 - An error is shown when live updates fail ([#736](https://github.com/linagora/twake-contacts-frontend/pull/736))
+- A deployment can replace texts with its own wording: an optional `i18n-overrides.js`, served next to `.env.js`, sets per language the text to show for a key of the locale files (setting `I18N_OVERRIDES`), for instance « Unité » instead of « Équipe » ([#745](https://github.com/linagora/twake-contacts-frontend/pull/745))
+- Merge finds duplicate contacts in the collected address book too ([#742](https://github.com/linagora/twake-contacts-frontend/pull/742))
+- "Send email" opens the Twake Mail composer in a dialog inside Contacts, when the workplace is set up for it ([#763](https://github.com/linagora/twake-contacts-frontend/pull/763))
 
 ### Changed
 
@@ -125,10 +132,12 @@ field of `package.json`.
 - Long pages scroll correctly on mobile ([#746](https://github.com/linagora/twake-contacts-frontend/pull/746))
 - The domain contacts are listed, and the domain address book shown in the sidebar, even when the `dab` address book is empty or missing ([#749](https://github.com/linagora/twake-contacts-frontend/pull/749))
 - A crafted `EMAIL` value no longer freezes the edit form of its contact; addresses longer than 254 characters are rejected ([#754](https://github.com/linagora/twake-contacts-frontend/pull/754))
+- The German "Shared with me" tab reads "Mit mir geteilt" again instead of "Mir mitgeteilt" ([#766](https://github.com/linagora/twake-contacts-frontend/pull/766))
 
 ### Security
 
 - Inviting, changing the role of or removing a member in the share dialog no longer gives back their former access to sharees removed or downgraded in the meantime ([#753](https://github.com/linagora/twake-contacts-frontend/pull/753))
+- Contact identifiers and import file names are kept out of Sentry reports: page URLs are reduced to their route pattern, DAV paths to `:userId/:bookId/:cardId`, and query strings, email addresses and console arguments are scrubbed from events and breadcrumbs ([#773](https://github.com/linagora/twake-contacts-frontend/pull/773))
 
 ## [1.1.1] - 2026-11-30
 
