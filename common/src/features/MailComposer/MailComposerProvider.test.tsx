@@ -203,10 +203,22 @@ describe('MailComposerProvider', () => {
     )
   })
 
+  it('closes the composer from its close button while Twake Mail loads', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { stop } = await openComposer()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(stop).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+    )
+  })
+
   it('stops the intent when the user closes the dialog', async () => {
     await waitForApps(renderProvider([mailApp]))
     const { stop } = await openComposer()
-    // The dialog has no close button of its own: Escape or a click outside
+    // Escape or a click outside closes it too
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     await waitFor(() => expect(stop).toHaveBeenCalled())
