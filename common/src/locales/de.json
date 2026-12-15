@@ -262,7 +262,8 @@
     "unknown": "Ein unbekannter Fehler ist aufgetreten",
     "retry": "Erneut versuchen",
     "version": "Version %{version}",
-    "loadUser": "Ihre Benutzerinformationen konnten nicht geladen werden"
+    "loadUser": "Ihre Benutzerinformationen konnten nicht geladen werden",
+    "signIn": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "configError": {
     "title": "Die Anwendung ist falsch konfiguriert",

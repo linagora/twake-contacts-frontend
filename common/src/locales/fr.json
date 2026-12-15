@@ -262,7 +262,8 @@
     "unknown": "Une erreur inconnue s'est produite",
     "retry": "Réessayer",
     "version": "Version %{version}",
-    "loadUser": "Impossible de charger vos informations utilisateur"
+    "loadUser": "Impossible de charger vos informations utilisateur",
+    "signIn": "Impossible de vous connecter. Vérifiez votre connexion et réessayez."
   },
   "configError": {
     "title": "L’application est mal configurée",

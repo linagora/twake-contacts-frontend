@@ -1,6 +1,9 @@
 import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { setAppLoading } from '@common/app/loadingSlice'
-import { getOpenPaasUserData } from '@common/features/User/UserSlice'
+import {
+  getOpenPaasUserData,
+  setUserError
+} from '@common/features/User/UserSlice'
 import { getAccessToken, startLogin } from '@linagora/twake-oidc'
 import { useEffect, useRef } from 'react'
 
@@ -38,7 +41,13 @@ export const useInitializeApp = (): void => {
       await startLogin()
     }
 
-    void initiateLogin()
+    // A failed sign-in shows the error page and its Try Again, instead of
+    // leaving the contacts skeleton on screen for ever.
+    initiateLogin().catch((error: unknown) => {
+      console.error('[Login] sign-in could not start', error)
+      dispatch(setAppLoading(false))
+      dispatch(setUserError('error.signIn'))
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the user data changes, not on each dispatch identity
   }, [userData.userData])
 }
