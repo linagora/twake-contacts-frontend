@@ -52,7 +52,11 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
       direction="row"
       className="u-flex-items-center u-flex-justify-between"
     >
-      <Stack direction="row" spacing={1} className="u-flex-items-center">
+      <Stack
+        direction="row"
+        spacing={1}
+        className="u-flex-items-center u-flex-auto u-ov-hidden"
+      >
         <Tooltip title={t('contacts.nav.menu')}>
           <IconButton
             aria-label={t('contacts.nav.menu')}
@@ -66,12 +70,18 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
             variant="h6"
             component="h1"
             className="u-fw-bold u-fz-medium"
+            title={title}
+            noWrap
           >
             {title}
           </Typography>
         )}
       </Stack>
-      <Stack direction="row" spacing={0.5} className="u-flex-items-center">
+      <Stack
+        direction="row"
+        spacing={0.5}
+        className="u-flex-items-center u-flex-shrink-0"
+      >
         {isAddressBookPage && entries.length > 0 && (
           <ImportContactsButton addressBookId={addressBookId} />
         )}
