@@ -79,19 +79,55 @@ export const EntryList: React.FC<EntryListProps> = ({
     return !validate(value)
   }
 
+  // On phones, the type selector goes on its own line under the value: a
+  // third of the row leaves too little room for "Home" or "Mobile" next to
+  // the arrow of the Select, let alone their translations.
   const hasMultiple = entries.length > 1
-  const textFieldSize = isMobile
-    ? showTypeSelector
-      ? hasMultiple
-        ? 6
-        : 8
-      : hasMultiple
-        ? 10
-        : 12
-    : showTypeSelector
-      ? 5
-      : 8
+  const mobileLineSize = hasMultiple ? 10 : 12
+  const textFieldSize = isMobile ? mobileLineSize : showTypeSelector ? 5 : 8
+  const typeSelectorSize = isMobile ? mobileLineSize : 3
   const shouldRenderRemoveGrid = !isMobile || hasMultiple
+
+  const renderTypeSelector = (
+    entry: ContactFormEntry,
+    index: number
+  ): React.ReactNode =>
+    showTypeSelector && (
+      <Grid size={typeSelectorSize}>
+        <Select
+          fullWidth
+          size="small"
+          variant="outlined"
+          value={entry.type || ''}
+          onChange={e => onChange(index, { type: e.target.value })}
+          aria-label={typeLabel ?? t('contacts.form.type')}
+          displayEmpty
+        >
+          <MenuItem value="">{t('contacts.form.typeLabel')}</MenuItem>
+          {types.map(type => (
+            <MenuItem key={type} value={type}>
+              {translateContactType(type, t)}
+            </MenuItem>
+          ))}
+        </Select>
+      </Grid>
+    )
+
+  const renderRemoveGrid = (index: number): React.ReactNode =>
+    shouldRenderRemoveGrid && (
+      <Grid size={isMobile ? 2 : 1}>
+        {index > 0 && (
+          <Tooltip title={removeLabel}>
+            <IconButton
+              onClick={() => handleRemove(index)}
+              aria-label={removeLabel}
+            >
+              <Icon icon={Cross} aria-hidden />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Grid>
+    )
 
   return (
     <Stack spacing={3}>
@@ -126,40 +162,9 @@ export const EntryList: React.FC<EntryListProps> = ({
                 }}
               />
             </Grid>
-            {showTypeSelector && (
-              <Grid size={isMobile ? 4 : 3}>
-                <Select
-                  fullWidth
-                  size="small"
-                  variant="outlined"
-                  value={entry.type || ''}
-                  onChange={e => onChange(index, { type: e.target.value })}
-                  aria-label={typeLabel ?? t('contacts.form.type')}
-                  displayEmpty
-                >
-                  <MenuItem value="">{t('contacts.form.typeLabel')}</MenuItem>
-                  {types.map(type => (
-                    <MenuItem key={type} value={type}>
-                      {translateContactType(type, t)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </Grid>
-            )}
-            {shouldRenderRemoveGrid && (
-              <Grid size={isMobile ? 2 : 1}>
-                {index > 0 && (
-                  <Tooltip title={removeLabel}>
-                    <IconButton
-                      onClick={() => handleRemove(index)}
-                      aria-label={removeLabel}
-                    >
-                      <Icon icon={Cross} aria-hidden />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </Grid>
-            )}
+            {!isMobile && renderTypeSelector(entry, index)}
+            {renderRemoveGrid(index)}
+            {isMobile && renderTypeSelector(entry, index)}
           </FormRow>
           {renderEntryFooter?.(entry, index)}
         </Stack>
