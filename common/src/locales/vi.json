@@ -96,6 +96,19 @@
       "home": "Nhà riêng",
       "other": "Khác"
     },
+    "calendarEvent": {
+      "heading": "Tạo",
+      "title": "Thêm tiêu đề",
+      "repeat": "Không lặp lại",
+      "participants": "Thêm người tham gia",
+      "videoConference": "Thêm cuộc họp trực tuyến",
+      "description": "Thêm mô tả",
+      "attachment": "Thêm tệp từ Tdrive",
+      "location": "Thêm địa điểm",
+      "calendar": "Lịch",
+      "moreOptions": "Thêm tùy chọn",
+      "loading": "Đang mở Twake Calendar…"
+    },
     "menu": {
       "more": "Thao tác khác",
       "sendMail": "Gửi email",

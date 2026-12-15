@@ -82,9 +82,11 @@ describe('Calendar event intent', () => {
 
       const loadingDialog = screen.getByRole('dialog', { name: 'Create event' })
       expect(loadingDialog).toBeVisible()
-      expect(
-        screen.getByRole('progressbar', { name: 'Create event' })
-      ).toBeVisible()
+      expect(screen.getByRole('status')).toHaveTextContent(
+        en.contacts.calendarEvent.loading
+      )
+      const skeletonTitle = screen.getByText(en.contacts.calendarEvent.title)
+      expect(skeletonTitle).toBeVisible()
       expect(
         screen.queryByRole('heading', { name: 'Create event' })
       ).not.toBeInTheDocument()
@@ -127,7 +129,8 @@ describe('Calendar event intent', () => {
         )
       }
       fireEvent.load(iframe)
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+      expect(skeletonTitle).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
       reply('ready')
       const initialHeight = Number(iframe.height)
       const initialWidth = Number(iframe.width)

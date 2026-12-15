@@ -96,6 +96,19 @@
       "home": "Домашний",
       "other": "Другой"
     },
+    "calendarEvent": {
+      "heading": "Создать",
+      "title": "Добавить название",
+      "repeat": "Не повторяется",
+      "participants": "Добавить участников",
+      "videoConference": "Добавить видеоконференцию",
+      "description": "Добавить описание",
+      "attachment": "Добавить файл из Tdrive",
+      "location": "Указать место",
+      "calendar": "Календарь",
+      "moreOptions": "Больше параметров",
+      "loading": "Открывается Twake Calendar…"
+    },
     "menu": {
       "more": "Другие действия",
       "sendMail": "Отправить письмо",

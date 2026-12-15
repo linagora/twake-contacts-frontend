@@ -240,3 +240,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#786](https://github.com/linagora/twake-contacts-frontend/issues/786)), to be confirmed by chibenwa
 - Why: on a 360 px screen, the role selector and "Send" left the input 90 px, so its "Add contacts" placeholder was cut, without ellipsis since the field is focused.
 - Scope: mobile, `InviteSection.tsx` of @contacts/private.
+
+## 2026-12-15, [UI] The Calendar loading dialog previews the event form
+
+- Decision: Replaces the decision of 2026-12-09, "The Calendar loading dialog shows a loading circle". Contacts displays the shared `CalendarEventSkeleton` until the Calendar iframe signals `onReady`.
+- Decided by: requester, Codex conversation, 2026-12-15.
+- Why: the loading dialog previews the form that Calendar is about to display.
+- Scope: desktop and mobile Calendar event dialog in @contacts/private and its translations in @contacts/common.

@@ -126,6 +126,19 @@
       "home": "Home",
       "other": "Other"
     },
+    "calendarEvent": {
+      "heading": "Create",
+      "title": "Add title",
+      "repeat": "Doesn't repeat",
+      "participants": "Add participants",
+      "videoConference": "Add Visio conference",
+      "description": "Add description",
+      "attachment": "Add Drive attachment",
+      "location": "Add location",
+      "calendar": "Calendar",
+      "moreOptions": "More options",
+      "loading": "Opening Twake Calendar…"
+    },
     "menu": {
       "more": "More actions",
       "sendMail": "Send email",

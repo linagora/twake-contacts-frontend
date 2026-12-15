@@ -3,18 +3,19 @@ import {
   getCalendarEventUrl,
   openCalendarEvent
 } from '@common/utils/calendarSpaUrl'
+import { CalendarEventSkeleton } from '@linagora/twake-app-skeleton/calendar'
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   Dialog,
   DialogCloseButton,
   DialogContent,
   DialogTitle,
   IconButton,
   Snackbar,
+  Typography,
   useBreakpoints
 } from '@linagora/twake-mui'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
@@ -174,12 +175,12 @@ function getDialogPaperProps(
 function CalendarEventDialogBody({
   failure,
   ready,
-  title,
+  isMobile,
   setContainer
 }: {
   failure: OpenFailure | null
   ready: boolean
-  title: string
+  isMobile: boolean
   setContainer: (node: HTMLDivElement | null) => void
 }): JSX.Element {
   const { t } = useI18n()
@@ -194,8 +195,26 @@ function CalendarEventDialogBody({
   return (
     <>
       {!ready && (
-        <DialogContent className="u-flex u-flex-items-center u-flex-justify-center u-p-2 u-mih-6">
-          <CircularProgress aria-label={title} />
+        <DialogContent className="u-p-0">
+          <Typography role="status" className="u-visuallyhidden">
+            {t('contacts.calendarEvent.loading')}
+          </Typography>
+          <CalendarEventSkeleton
+            isMobile={isMobile}
+            labels={{
+              heading: t('contacts.calendarEvent.heading'),
+              title: t('contacts.calendarEvent.title'),
+              repeat: t('contacts.calendarEvent.repeat'),
+              participants: t('contacts.calendarEvent.participants'),
+              videoConference: t('contacts.calendarEvent.videoConference'),
+              description: t('contacts.calendarEvent.description'),
+              attachment: t('contacts.calendarEvent.attachment'),
+              location: t('contacts.calendarEvent.location'),
+              calendar: t('contacts.calendarEvent.calendar'),
+              moreOptions: t('contacts.calendarEvent.moreOptions'),
+              save: t('contacts.form.save')
+            }}
+          />
         </DialogContent>
       )}
       <Box
@@ -251,7 +270,7 @@ function CalendarEventDialog({
       <CalendarEventDialogBody
         failure={failure}
         ready={ready}
-        title={title}
+        isMobile={isMobile}
         setContainer={setContainer}
       />
     </Dialog>

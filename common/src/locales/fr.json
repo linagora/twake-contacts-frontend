@@ -96,6 +96,19 @@
       "home": "Domicile",
       "other": "Autre"
     },
+    "calendarEvent": {
+      "heading": "Créer",
+      "title": "Ajouter un titre",
+      "repeat": "Ne se répète pas",
+      "participants": "Ajouter des participants",
+      "videoConference": "Ajouter une visioconférence",
+      "description": "Ajouter une description",
+      "attachment": "Ajouter un fichier depuis le drive",
+      "location": "Ajouter un lieu",
+      "calendar": "Calendrier",
+      "moreOptions": "Plus d'options",
+      "loading": "Ouverture de Twake Calendar…"
+    },
     "menu": {
       "more": "Plus d'actions",
       "sendMail": "Envoyer un e-mail",

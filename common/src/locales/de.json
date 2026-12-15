@@ -96,6 +96,19 @@
       "home": "Privat",
       "other": "Sonstige"
     },
+    "calendarEvent": {
+      "heading": "Erstellen",
+      "title": "Titel hinzufügen",
+      "repeat": "Keine Wiederholung",
+      "participants": "Teilnehmer hinzufügen",
+      "videoConference": "Videokonferenz hinzufügen",
+      "description": "Beschreibung hinzufügen",
+      "attachment": "Anhang aus Drive hinzufügen",
+      "location": "Ort hinzufügen",
+      "calendar": "Kalender",
+      "moreOptions": "Weitere Optionen",
+      "loading": "Twake Calendar wird geöffnet…"
+    },
     "menu": {
       "more": "Weitere Aktionen",
       "sendMail": "E-Mail senden",
