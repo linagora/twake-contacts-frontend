@@ -34,6 +34,7 @@ export interface E2EFixtures {
  * fixture answers a blank page, so that a tab opened towards them keeps its URL.
  */
 const OTHER_APPS = /^https?:\/\/(mail|chat|calendar)\.e2e\.local\//
+const PLATFORMS = /^https:\/\/[^/]+\.e2e\.local\//
 
 /** What every page of the suite gets; returns the uncaught exceptions it will collect */
 async function instrument(page: Page): Promise<string[]> {
@@ -42,6 +43,8 @@ async function instrument(page: Page): Promise<string[]> {
     .route(OTHER_APPS, route =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
     )
+  // No platform runs in the stack: the composer of Twake Mail fails at once
+  await page.context().route(PLATFORMS, route => route.abort())
   trackBearerToken(page)
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))

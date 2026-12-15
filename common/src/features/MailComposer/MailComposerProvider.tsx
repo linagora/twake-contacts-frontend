@@ -1,60 +1,111 @@
 import { useAppSelector } from '@common/app/hooks'
-import { openMailComposer } from '@common/utils/mailSpaUrl'
-import { Alert, Snackbar } from '@linagora/twake-mui'
+import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
+import { getMailComposerUrl, openMailComposer } from '@common/utils/mailSpaUrl'
+import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
+import {
+  Alert,
+  IntentDialog,
+  Snackbar,
+  useBreakpoints,
+  type IntentCreate
+} from '@linagora/twake-mui'
 import { useCallback, useMemo, useState } from 'react'
 import { useI18n } from 'twake-i18n'
-import { MailComposerDialog } from './MailComposerDialog'
-import type { MailComposeOutcome } from './mailComposeIntent'
-import { useMailComposeAvailability } from './useMailComposeAvailability'
+import {
+  computeMailComposeOutcome,
+  MAIL_COMPOSE_ACTION,
+  MAIL_COMPOSE_TYPE,
+  makeIntents,
+  type MailComposeOutcome
+} from './mailComposeIntent'
 import { MailComposerContext, type MailComposer } from './useMailComposer'
 
 type ClosedOutcome = Exclude<MailComposeOutcome, 'cancelled'>
 
+interface ComposeRequest {
+  to: string
+  create: IntentCreate
+}
+
 /**
  * Opens a new email in the composer of Twake Mail, a cozy-stack intent
- * (CREATE io.cozy.mails) shown in a dialog, when an installed app serves it;
- * in a new tab (MAIL_SPA_URL) otherwise.
+ * (CREATE io.cozy.mails) shown in a dialog; in a new tab (MAIL_SPA_URL) when
+ * the user cannot sign in to the platform.
  */
 export const MailComposerProvider: React.FC<{ children: React.ReactNode }> = ({
   children
 }) => {
   const { t } = useI18n()
-  const sdk = useMailComposeAvailability()
+  const { isMobile } = useBreakpoints()
+  const platformURL = useAppSelector(selectPlatformURL)
+  const idToken = useAppSelector(state => state.user.tokens?.id_token)
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
-  const [recipient, setRecipient] = useState<string | null>(null)
+  const [request, setRequest] = useState<ComposeRequest | null>(null)
   const [outcome, setOutcome] = useState<ClosedOutcome>('sent')
   const [isOutcomeShown, setOutcomeShown] = useState(false)
 
   const composeMail = useCallback(
     (to: string): void => {
-      if (sdk) {
-        setRecipient(to)
+      if (!platformURL || !idToken) {
+        openMailComposer(to, { workplaceFqdn })
         return
       }
-      openMailComposer(to, { workplaceFqdn })
+      // Taken at the click: a renewed ID token must not restart the composer
+      const intents = makeIntents(platformURL, idToken)
+      setRequest({
+        to,
+        create: (action, type, data) => intents.create(action, type, data)
+      })
     },
-    [sdk, workplaceFqdn]
+    [platformURL, idToken, workplaceFqdn]
   )
 
-  const handleClose = useCallback((closed: MailComposeOutcome): void => {
-    setRecipient(null)
+  const handleComplete = useCallback((document: unknown): void => {
+    setRequest(null)
+    const closed = computeMailComposeOutcome(document)
     if (closed === 'cancelled') return
     setOutcome(closed)
     setOutcomeShown(true)
   }, [])
+
+  const handleClose = useCallback((): void => setRequest(null), [])
 
   const value = useMemo<MailComposer>(() => ({ composeMail }), [composeMail])
 
   return (
     <MailComposerContext.Provider value={value}>
       {children}
-      {sdk && recipient && (
-        <MailComposerDialog
-          sdk={sdk}
-          to={recipient}
-          workplaceFqdn={workplaceFqdn}
+      {request && (
+        <IntentDialog
+          open
+          action={MAIL_COMPOSE_ACTION}
+          type={MAIL_COMPOSE_TYPE}
+          data={{ to: [request.to] }}
+          title={t('contacts.mailComposer.title')}
+          create={request.create}
+          // Twake Mail draws its own close button, which saves the draft
+          showCloseButton={false}
+          loadingView={
+            <MailComposerSkeleton
+              data-testid="mail-composer-skeleton"
+              to={request.to}
+              isMobile={isMobile}
+              labels={{
+                title: t('contacts.mailComposer.newMessage'),
+                subject: t('contacts.mailComposer.subject'),
+                send: t('contacts.mailComposer.send'),
+                loading: t('contacts.mailComposer.loading')
+              }}
+            />
+          }
+          // Offered when cozy-interapp rejects the intent because the stack
+          // lists no service serving it, or Mail is not ready in time
+          fallbackUrl={
+            getMailComposerUrl(request.to, { workplaceFqdn }) ?? undefined
+          }
+          onComplete={handleComplete}
           onClose={handleClose}
         />
       )}

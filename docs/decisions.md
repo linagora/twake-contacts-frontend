@@ -185,3 +185,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: [#762](https://github.com/linagora/twake-contacts-frontend/issues/762)
 - Why: Twake Mail takes seconds to load in its frame, and an empty dialog does not say so. The skeleton lives in twake-libs so that Calendar shows the same one.
 - Scope: both, `MailComposerDialog.tsx` of @contacts/common.
+
+## 2026-12-15, [Architecture] The composer opens in the IntentDialog of twake-mui, the stack says whether Mail serves it
+
+- Decision: "Send email" opens the composer of Twake Mail in `IntentDialog` of `@linagora/twake-mui`, at once on the click: the SDK signs in on the first request of the intent, and Contacts no longer lists the installed apps to look for one serving `CREATE io.cozy.mails`. A refused sign-in, an intent for which the stack lists no serving app (cozy-interapp then rejects it), or Twake Mail not ready within 30 seconds make the dialog offer the composer page (MAIL_SPA_URL) as a link to a new tab. The new tab opens directly only when the user has no platform URL or ID token; both are taken at the click, so a renewed ID token does not restart the composer.
+- Decided by: Crash-- (CTO), 2026-12-15, after [#763](https://github.com/linagora/twake-contacts-frontend/pull/763), asking for one intent dialog shared by the Twake apps
+- Why: the stack already lists the apps serving an intent when it creates it, and every Twake app that starts an intent gets the same wait, close button and failure.
+- Scope: both, `MailComposerProvider.tsx`, `mailComposeIntent.ts` and `mailSpaUrl.ts` of @contacts/common, the 7 locales.

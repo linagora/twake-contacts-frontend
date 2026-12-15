@@ -89,9 +89,13 @@ test.describe('VIEW contact page', () => {
     await contacts.openBook('QA Book')
     const contact = await contacts.openContact('Jane Doe')
 
-    expect(await popupUrl(page, () => contact.sendEmailButton.click())).toBe(
-      'http://mail.e2e.local/mailto/?uri=mailto%3Ajane.doe%40example.com'
-    )
+    // No platform answers here: the composer dialog offers the new tab
+    expect(
+      await popupUrl(page, async () => {
+        await contact.sendEmailButton.click()
+        await page.getByRole('link', { name: 'Open in a new tab' }).click()
+      })
+    ).toBe('http://mail.e2e.local/mailto/?uri=mailto%3Ajane.doe%40example.com')
     expect(await popupUrl(page, () => contact.chatButton.click())).toBe(
       'http://chat.e2e.local/#/chat/@jane'
     )
