@@ -12,6 +12,26 @@ vi.mock('@common/features/User/UserDao', () => ({
   searchUsers: vi.fn()
 }))
 
+const mockUseBreakpoints = vi.hoisted(() =>
+  vi.fn(() => ({
+    isMobile: false,
+    isTablet: false,
+    isDesktop: true,
+    isExtraLarge: false
+  }))
+)
+
+vi.mock('@linagora/twake-mui', async () => {
+  const actual = await vi.importActual<typeof import('@linagora/twake-mui')>(
+    '@linagora/twake-mui'
+  )
+  return {
+    ...actual,
+    useBreakpoints: (): ReturnType<typeof mockUseBreakpoints> =>
+      mockUseBreakpoints()
+  }
+})
+
 const mockedSearchUsers = searchUsers as MockedFunction<typeof searchUsers>
 
 function renderInviteSection(onShare = vi.fn()): Mock {
@@ -102,5 +122,40 @@ describe('InviteSection', () => {
     expect(input).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
     expect(onShare).not.toHaveBeenCalled()
+  })
+
+  describe('invite row layout', () => {
+    const inviteRow = (): HTMLElement =>
+      screen.getByRole('button', { name: 'Send' }).parentElement as HTMLElement
+
+    afterEach(() => {
+      mockUseBreakpoints.mockReturnValue({
+        isMobile: false,
+        isTablet: false,
+        isDesktop: true,
+        isExtraLarge: false
+      })
+    })
+
+    it('puts Send beside the field on large screens', () => {
+      renderInviteSection()
+
+      expect(getComputedStyle(inviteRow()).flexDirection).toBe('row')
+    })
+
+    it('puts Send on its own line under the field on phones, so the placeholder is not cut', () => {
+      mockUseBreakpoints.mockReturnValue({
+        isMobile: true,
+        isTablet: false,
+        isDesktop: false,
+        isExtraLarge: false
+      })
+      renderInviteSection()
+
+      expect(getComputedStyle(inviteRow()).flexDirection).toBe('column')
+      expect(screen.getByRole('button', { name: 'Send' })).toHaveClass(
+        'MuiButton-fullWidth'
+      )
+    })
   })
 })

@@ -185,3 +185,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: [#762](https://github.com/linagora/twake-contacts-frontend/issues/762)
 - Why: Twake Mail takes seconds to load in its frame, and an empty dialog does not say so. The skeleton lives in twake-libs so that Calendar shows the same one.
 - Scope: both, `MailComposerDialog.tsx` of @contacts/common.
+
+## 2026-12-15, [UI] On phones, Send goes under the invite field of the share dialog
+
+- Decision: at phone widths (`useBreakpoints().isMobile`), the invite row of the share dialog is stacked: the "Add contacts" field, with its role selector, takes the whole line and the "Send" button, full width, goes on the line below. Larger screens keep the field and "Send" on one line.
+- Decided by: agent (PR for [#786](https://github.com/linagora/twake-contacts-frontend/issues/786)), to be confirmed by chibenwa
+- Why: on a 360 px screen, the role selector and "Send" left the input 90 px, so its "Add contacts" placeholder was cut, without ellipsis since the field is focused.
+- Scope: mobile, `InviteSection.tsx` of @contacts/private.

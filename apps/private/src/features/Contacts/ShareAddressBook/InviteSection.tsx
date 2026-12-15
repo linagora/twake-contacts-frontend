@@ -9,7 +9,8 @@ import {
   Chip,
   Avatar,
   IconButton,
-  Tooltip
+  Tooltip,
+  useBreakpoints
 } from '@linagora/twake-mui'
 import { CrossSmall, Icon } from '@linagora/twake-icons'
 import { useI18n } from 'twake-i18n'
@@ -38,6 +39,7 @@ export const InviteSection: React.FC<InviteSectionProps> = ({
   searchInputRef: externalSearchInputRef
 }) => {
   const { t } = useI18n()
+  const { isMobile } = useBreakpoints()
   const searchUsers = useUserDirectorySearch()
   const invitePeopleLabelId = useId()
 
@@ -82,7 +84,12 @@ export const InviteSection: React.FC<InviteSectionProps> = ({
       <Typography variant="body2" id={invitePeopleLabelId}>
         {t('contacts.share.invitePeople')}
       </Typography>
-      <Stack direction="row" className="u-flex-items-center">
+      {/* phones: Send goes under the field, which keeps the width for its placeholder */}
+      <Stack
+        direction={isMobile ? 'column' : 'row'}
+        spacing={isMobile ? 1 : 0}
+        className={isMobile ? undefined : 'u-flex-items-center'}
+      >
         <Box className="u-flex-auto">
           <UserSearch
             multiple
@@ -165,9 +172,10 @@ export const InviteSection: React.FC<InviteSectionProps> = ({
           />
         </Box>
         <Button
-          className="u-ml-1"
+          className={isMobile ? undefined : 'u-ml-1'}
           variant="contained"
           color="primary"
+          fullWidth={isMobile}
           disabled={selectedUsers.length === 0 || loading}
           onClick={() => {
             onShare(selectedUsers, selectedRole)
