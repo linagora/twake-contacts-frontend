@@ -181,9 +181,14 @@ test.describe('LIST contact list', () => {
         await menu.getByRole('menuitem', { name: item }).click()
       })
 
-    expect(await choose('Send email')).toBe(
-      'http://mail.e2e.local/mailto/?uri=mailto%3Ajane.doe%40example.com'
-    )
+    // No platform answers here: the composer dialog offers the new tab
+    expect(
+      await popupUrl(page, async () => {
+        const menu = await contacts.openRowMenu('Jane Doe')
+        await menu.getByRole('menuitem', { name: 'Send email' }).click()
+        await page.getByRole('link', { name: 'Open in a new tab' }).click()
+      })
+    ).toBe('http://mail.e2e.local/mailto/?uri=mailto%3Ajane.doe%40example.com')
     await expect(page.getByRole('menu')).toBeHidden()
     expect(await choose('Create event')).toBe(
       'http://calendar.e2e.local/newEvent?attendee=jane.doe%40example.com'
