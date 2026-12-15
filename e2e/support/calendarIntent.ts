@@ -78,8 +78,8 @@ export async function expectCalendarIntent(
   page: Page,
   attendee: string
 ): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: 'Create event' })
-  const service = dialog.frameLocator('iframe[title="Create event"]')
+  const dialog = page.getByRole('dialog', { name: 'Create', exact: true })
+  const service = dialog.frameLocator('iframe[title="Create"]')
   await expect(service.getByText(attendee, { exact: true })).toBeVisible()
   await service.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()

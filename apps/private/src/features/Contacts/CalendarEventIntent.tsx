@@ -186,7 +186,7 @@ function CalendarEventDialogBody({
   const { t } = useI18n()
   if (failure) {
     return (
-      <DialogContent>
+      <DialogContent className="u-mb-2">
         <Alert severity="error">{t(FAILURE_MESSAGE_KEYS[failure])}</Alert>
       </DialogContent>
     )
@@ -237,7 +237,7 @@ function CalendarEventDialog({
 }): JSX.Element {
   const { t } = useI18n()
   const { isMobile } = useBreakpoints()
-  const title = t('contacts.menu.createEvent')
+  const title = t('contacts.calendarEvent.heading')
   const { setContainer, ready, failure, serviceOwnsClose } =
     useCalendarEventIntent({
       attendee,

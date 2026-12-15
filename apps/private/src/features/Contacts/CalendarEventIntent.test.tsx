@@ -80,7 +80,8 @@ describe('Calendar event intent', () => {
 
       clickCreateEvent()
 
-      const loadingDialog = screen.getByRole('dialog', { name: 'Create event' })
+      const title = en.contacts.calendarEvent.heading
+      const loadingDialog = screen.getByRole('dialog', { name: title })
       expect(loadingDialog).toBeVisible()
       expect(screen.getByRole('status')).toHaveTextContent(
         en.contacts.calendarEvent.loading
@@ -88,9 +89,9 @@ describe('Calendar event intent', () => {
       const skeletonTitle = screen.getByText(en.contacts.calendarEvent.title)
       expect(skeletonTitle).toBeVisible()
       expect(
-        screen.queryByRole('heading', { name: 'Create event' })
+        screen.queryByRole('heading', { name: title })
       ).not.toBeInTheDocument()
-      const iframe = await screen.findByTitle<HTMLIFrameElement>('Create event')
+      const iframe = await screen.findByTitle<HTMLIFrameElement>(title)
       expect(iframe).toHaveAttribute('src', serviceUrl)
       expect(ensureSdkSignedIn).toHaveBeenCalledWith(
         'https://example.com',
@@ -146,7 +147,7 @@ describe('Calendar event intent', () => {
         'https://calendar.example.com'
       )
       reply('hideCross')
-      const dialog = screen.getByRole('dialog', { name: 'Create event' })
+      const dialog = screen.getByRole('dialog', { name: title })
       expect(dialog).toBeVisible()
       expect(dialog).toHaveClass('u-bg-transparent', 'MuiPaper-elevation0')
       expect(iframe.parentElement?.parentElement).toBe(dialog)
@@ -206,7 +207,9 @@ describe('Calendar event intent', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       en.contacts.menu.createEventOriginMismatch
     )
-    expect(screen.queryByTitle('Create event')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTitle(en.contacts.calendarEvent.heading)
+    ).not.toBeInTheDocument()
     expect(logError.mock.calls[0]?.[1]).toEqual({
       contactsOrigin: window.location.origin,
       registeredOrigin: 'https://contacts.example.com'
