@@ -59,7 +59,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#716](https://github.com/linagora/twake-contacts-frontend/issues/716)), to be confirmed by chibenwa
 - Why: the most complete copy used to win, so a merge copied the details of a private contact into a book shared or published with others, and a sharee with write rights could plant the richest card to receive them.
 - Scope: @contacts/common (`buildMergedContactPlan`, `executeGroupMerge`, `bookAudience.ts`) and the merge page of @contacts/private.
-  
+
 ## 2026-11-25, [UX] A failed contact search says so, and a new query cancels the previous one
 
 - Decision: when the contact search request fails (network, 5xx, expired session), the search bar shows and announces "Search is unavailable, try again" (`contacts.search.failed`) instead of "No contacts found". Each new query aborts the search request of the previous one, whose answer or failure is then ignored.
@@ -143,7 +143,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#752](https://github.com/linagora/twake-contacts-frontend/issues/752)), to be confirmed by chibenwa
 - Why: esn-sabre applies a `dav:share-resource` as a delta (sharees it does not list are untouched, unknown ones are created as accepted). Resending the cached list restored, with their old role, members revoked or downgraded since the cache was filled: a second action before the refresh, a failed refresh, or another administrator of the book.
 - Scope: desktop and mobile, `toShareeUpdates` of @contacts/common, `ShareAddressBookDialog` of @contacts/private.
-  
+
 ## 2026-12-04, [Tech] An email is valid only with non-empty domain labels and at most 254 characters
 
 - Decision: `isValidEmail` rejects an address longer than 254 characters once trimmed (the RFC 5321 limit) and one whose domain has an empty label (`a@b..c`, `a@.b.c`, `a@b.c.`), which it accepted before; its regex leaves the input a single way to split, so the check runs in linear time.
@@ -185,3 +185,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: [#762](https://github.com/linagora/twake-contacts-frontend/issues/762)
 - Why: Twake Mail takes seconds to load in its frame, and an empty dialog does not say so. The skeleton lives in twake-libs so that Calendar shows the same one.
 - Scope: both, `MailComposerDialog.tsx` of @contacts/common.
+
+## 2026-12-15, [Architecture] The composer opens in the IntentDialog of twake-mui, the stack says whether Mail serves it
+
+- Decision: the composer of Twake Mail opens in `IntentDialog` of `@linagora/twake-mui` instead of a dialog of Contacts. Once the user is signed in, a click opens the dialog at once: the SDK signs in on the first request of the intent, and the front no longer reads the installed apps to know whether one serves `CREATE io.cozy.mails`. When the stack finds none, or Twake Mail is not ready within 30 seconds, the dialog offers the composer page (MAIL_SPA_URL) as a link to a new tab. Before sign-in, the composer opens in a new tab as before. The skeleton of the composer keeps its working close button while Twake Mail loads; its texts of failure and of loading for screen readers are those of twake-mui.
+- Decided by: Crash-- (CTO), 2026-12-15, asking for one intent dialog shared by the apps; replaces the availability check of [#763](https://github.com/linagora/twake-contacts-frontend/pull/763)
+- Why: every Twake app that starts an intent gets the same wait, close button and failure, and the stack is the one place that knows which app serves an intent.
+- Scope: @contacts/common (`MailComposerProvider.tsx`, `mailComposeIntent.ts`, `mailSpaUrl.ts`), the 7 locales.

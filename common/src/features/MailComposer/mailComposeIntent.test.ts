@@ -1,42 +1,10 @@
-import type { App, Sdk } from '@linagora/twake-sdk'
+import { ensureSdkSignedIn } from '@common/utils/sdkSession'
+import type { Sdk } from '@linagora/twake-sdk'
 import { Intents } from 'cozy-interapp'
-import {
-  computeMailComposeOutcome,
-  hasMailComposeIntent,
-  makeIntents
-} from './mailComposeIntent'
+import { computeMailComposeOutcome, makeIntents } from './mailComposeIntent'
 
 vi.mock('cozy-interapp', () => ({ Intents: vi.fn() }))
-
-const appWith = (intents: unknown): App =>
-  ({ id: 'mailng', slug: 'mailng', intents }) as unknown as App
-
-describe('hasMailComposeIntent', () => {
-  it('finds an app serving CREATE io.cozy.mails, the action in any case', () => {
-    expect(
-      hasMailComposeIntent([
-        appWith([{ action: 'PICK', type: ['io.cozy.files'] }]),
-        appWith([{ action: 'create', type: ['io.cozy.mails'], href: '/i' }])
-      ])
-    ).toBe(true)
-    expect(
-      hasMailComposeIntent([
-        appWith([{ action: 'CREATE', type: 'io.cozy.mails' }])
-      ])
-    ).toBe(true)
-  })
-
-  it('needs the exact type and a manifest that declares intents', () => {
-    expect(
-      hasMailComposeIntent([
-        appWith([{ action: 'CREATE', type: ['io.cozy.mails.attachments'] }]),
-        appWith([{ action: 'CREATE', type: ['io.cozy.contacts'] }]),
-        appWith(undefined),
-        appWith([null, 'CREATE'])
-      ])
-    ).toBe(false)
-  })
-})
+vi.mock('@common/utils/sdkSession')
 
 describe('computeMailComposeOutcome', () => {
   it('reads what Twake Mail answers', () => {
@@ -54,14 +22,22 @@ describe('computeMailComposeOutcome', () => {
 })
 
 describe('makeIntents', () => {
-  it('sends the requests of cozy-interapp through the SDK', async () => {
+  it('signs in, then sends the requests of cozy-interapp through the SDK', async () => {
     const fetchJSON = vi.fn().mockResolvedValue({ data: {} })
-    makeIntents({ fetchJSON } as unknown as Sdk)
+    vi.mocked(ensureSdkSignedIn).mockResolvedValue({
+      fetchJSON
+    } as unknown as Sdk)
+    makeIntents('https://me.twake.app', 'id-token')
     const options = vi.mocked(Intents).mock.calls[0][0]
+    expect(ensureSdkSignedIn).not.toHaveBeenCalled()
 
     await options.fetch?.('POST', 'intents', {
       data: { type: 'io.cozy.intents' }
     })
+    expect(ensureSdkSignedIn).toHaveBeenCalledWith(
+      'https://me.twake.app',
+      'id-token'
+    )
     expect(fetchJSON).toHaveBeenCalledWith('/intents', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

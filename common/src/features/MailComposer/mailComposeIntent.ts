@@ -1,54 +1,12 @@
-import type { App, Sdk } from '@linagora/twake-sdk'
-import { Intents, type StartedIntent } from 'cozy-interapp'
+import { ensureSdkSignedIn } from '@common/utils/sdkSession'
+import { Intents } from 'cozy-interapp'
 
 // The contract of Twake Mail: twake-mail-frontend docs/cozy-intents.md
 export const MAIL_COMPOSE_ACTION = 'CREATE'
 export const MAIL_COMPOSE_TYPE = 'io.cozy.mails'
 
-/**
- * How long Twake Mail has to show its composer (`readyToUse`): without the
- * `mailng.embedded-app-url` flag, or when its page fails, it never does
- */
-export const MAIL_COMPOSE_READY_TIMEOUT_MS = 30_000
-
 /** How the composer closed: sent, kept in the drafts, or left. */
 export type MailComposeOutcome = 'sent' | 'draft' | 'cancelled'
-
-export interface MailComposeEvents {
-  onReadyToUse: () => void
-  /** The composer draws its own close button: the dialog hides its own. */
-  onHideCross: () => void
-  onShowCross: () => void
-}
-
-interface ManifestIntent {
-  action?: unknown
-  type?: unknown
-}
-
-const isManifestIntent = (intent: unknown): intent is ManifestIntent =>
-  typeof intent === 'object' && intent !== null
-
-const servesMailCompose = (intent: ManifestIntent): boolean => {
-  const types = Array.isArray(intent.type) ? intent.type : [intent.type]
-  // cozy-stack FindIntent: the action ignores case, the type is exact
-  return (
-    typeof intent.action === 'string' &&
-    intent.action.toUpperCase() === MAIL_COMPOSE_ACTION &&
-    types.includes(MAIL_COMPOSE_TYPE)
-  )
-}
-
-/** An installed app declares the composer intent in its manifest. */
-export function hasMailComposeIntent(apps: App[]): boolean {
-  return apps.some(
-    app =>
-      Array.isArray(app.intents) &&
-      app.intents.some(
-        intent => isManifestIntent(intent) && servesMailCompose(intent)
-      )
-  )
-}
 
 /**
  * What Twake Mail answers: `{ status: 'sent' }`, `{ status: 'draft', draftId }`,
@@ -60,41 +18,19 @@ export function computeMailComposeOutcome(result: unknown): MailComposeOutcome {
   return status === 'sent' || status === 'draft' ? status : 'cancelled'
 }
 
-/** The intents of cozy-interapp, created on the stack with the SDK's token. */
-export function makeIntents(sdk: Sdk): Intents {
+/**
+ * The intents of cozy-interapp, created on the stack with the SDK's token.
+ * The SDK signs in on the first request: the dialog opens at once on a click.
+ */
+export function makeIntents(platformURL: string, idToken: string): Intents {
   return new Intents({
-    fetch: (method, path, body) =>
-      sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
+    fetch: async (method, path, body) => {
+      const sdk = await ensureSdkSignedIn(platformURL, idToken)
+      return sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body)
       })
+    }
   })
-}
-
-export interface MailComposeOptions {
-  /** The recipients the composer opens with. */
-  to: string[]
-  /** The accessible title of the frame. */
-  frameTitle: string
-  events: MailComposeEvents
-}
-
-/**
- * Shows the composer of Twake Mail in `container`, addressed to `to`. The
- * container keeps its own size: the frame fills it.
- */
-export function startMailCompose(
-  sdk: Sdk,
-  container: HTMLElement,
-  { to, frameTitle, events }: MailComposeOptions
-): StartedIntent {
-  return makeIntents(sdk)
-    .create(MAIL_COMPOSE_ACTION, MAIL_COMPOSE_TYPE, { to })
-    .start(container, {
-      ...events,
-      title: frameTitle,
-      className: 'u-flex-auto u-w-100 u-h-100 u-bdw-0',
-      onResize: () => undefined
-    })
 }
