@@ -63,6 +63,12 @@ describe('ThemeSync', () => {
     expect(await screen.findByText('system')).toBeInTheDocument()
   })
 
+  it('applies the twake-mui contrast scheme for the shared "contrast" theme', async () => {
+    renderSync({ sharedTheme: 'contrast' })
+
+    expect(await screen.findByText('contrast')).toBeInTheDocument()
+  })
+
   it('is light while no shared theme is known', async () => {
     renderSync({})
 

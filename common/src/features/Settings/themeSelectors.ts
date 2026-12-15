@@ -1,5 +1,5 @@
 import type { RootState } from '@common/app/store'
-import { isThemeSetting, type ThemeChoice } from './SettingsSlice'
+import { isThemeChoice, type ThemeChoice } from './SettingsSlice'
 
 /**
  * The theme picker wins, for this page only; then the shared `core` theme of
@@ -10,5 +10,5 @@ export const selectTheme = (state: RootState): ThemeChoice => {
   const { themeOverride } = state.settings
   if (themeOverride) return themeOverride
   const shared = state.user.coreConfig.theme
-  return isThemeSetting(shared) ? shared : 'light'
+  return isThemeChoice(shared) ? shared : 'light'
 }
