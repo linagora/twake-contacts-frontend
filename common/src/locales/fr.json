@@ -97,6 +97,7 @@
       "other": "Autre"
     },
     "calendarEvent": {
+      "openInNewTab": "Ouvrir Agenda dans un nouvel onglet",
       "heading": "Créer",
       "title": "Ajouter un titre",
       "repeat": "Ne se répète pas",

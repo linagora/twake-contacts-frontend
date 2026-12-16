@@ -41,18 +41,10 @@ var MAIL_SPA_URL = 'https://mail.example.com';
 // Example:
 //   var CHAT_SPA_URL = 'https://{workplaceFqdn.localpart}-chat.{workplaceFqdn.domain}/#/bridge/web/#/chat/@{target}:{workplaceFqdn.domain}';
 
-// Base URL for the calendar application (used for event deep links after creating an event).
-// Supports {localpart}, {workplaceFqdn}, {workplaceFqdn.localpart}, and {workplaceFqdn.domain} placeholders.
-//
-// Examples:
-//   var CALENDAR_SPA_URL = 'https://calendar.example.com';
-//   var CALENDAR_SPA_URL = 'https://calendar.{workplaceFqdn}';
-//
-var CALENDAR_SPA_URL = 'https://calendar.example.com';
 //
 var CHAT_SPA_URL = 'https://{workplaceFqdn.localpart}-chat.{workplaceFqdn.domain}/#/bridge/web/#/chat/@{target}:{workplaceFqdn.domain}';
 
-// Base URL for the calendar application (used for event deep links after creating an event).
+// Base URL for opening the event form in a new tab or linking to a created event.
 // Supports {localpart}, {workplaceFqdn}, {workplaceFqdn.localpart}, and {workplaceFqdn.domain} placeholders.
 //
 // Examples:

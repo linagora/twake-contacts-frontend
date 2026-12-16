@@ -97,6 +97,7 @@
       "other": "Altro"
     },
     "calendarEvent": {
+      "openInNewTab": "Apri il calendario in una nuova scheda",
       "heading": "Crea",
       "title": "Aggiungi un titolo",
       "repeat": "Non si ripete",

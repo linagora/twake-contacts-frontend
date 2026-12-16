@@ -127,6 +127,7 @@
       "other": "Other"
     },
     "calendarEvent": {
+      "openInNewTab": "Open Calendar in a new tab",
       "heading": "Create",
       "title": "Add title",
       "repeat": "Doesn't repeat",

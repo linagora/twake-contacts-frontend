@@ -1,4 +1,5 @@
 import { setupStore } from '@common/app/store'
+import { config } from '@common/config'
 import type { UserState } from '@common/features/User/UserSlice'
 import en from '@common/locales/en.json'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
@@ -18,7 +19,9 @@ vi.mock('@common/config', async importOriginal => {
     ...actual,
     config: {
       ...actual.config,
-      CALENDAR_SPA_URL: 'https://calendar.{workplaceFqdn}'
+      get CALENDAR_SPA_URL() {
+        return 'https://calendar.{workplaceFqdn}'
+      }
     }
   }
 })
@@ -224,9 +227,32 @@ describe('Calendar event intent', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       en.contacts.menu.createEventFailed
     )
+    const fallback = screen.getByRole('link', {
+      name: en.contacts.calendarEvent.openInNewTab
+    })
+    expect(fallback).toHaveAttribute(
+      'href',
+      'https://calendar.example.com/newEvent?attendee=alice%40example.com'
+    )
+    expect(fallback).toHaveAttribute('target', '_blank')
+    expect(fallback).toHaveAttribute('rel', 'noopener noreferrer')
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     )
+  })
+
+  it('omits the new-tab fallback when no Calendar URL is configured', async () => {
+    vi.spyOn(config, 'CALENDAR_SPA_URL', 'get').mockReturnValue(undefined)
+    clickCreateEvent('')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      en.contacts.menu.createEventWorkplaceUnavailable
+    )
+    expect(
+      screen.queryByRole('link', {
+        name: en.contacts.calendarEvent.openInNewTab
+      })
+    ).not.toBeInTheDocument()
   })
 })

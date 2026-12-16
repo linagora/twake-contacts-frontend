@@ -1,8 +1,26 @@
 import { config } from '@common/config'
 import {
+  generateCalendarEventUrl,
   resolveCalendarSpaUrl,
   type UriTemplateContext
 } from '@linagora/twake-utils'
+
+export function getCalendarCreateUrl(
+  attendee: string,
+  context: Omit<UriTemplateContext, 'target'> = {}
+): string | null {
+  const template = config.CALENDAR_SPA_URL
+  if (!template) return null
+
+  const url = generateCalendarEventUrl(template, [attendee], {
+    ...context,
+    workplaceFqdnFallback: config.WORKPLACE_FQDN_FALLBACK
+  })
+  if (!url) return null
+
+  const protocol = URL.parse(url)?.protocol
+  return protocol === 'https:' || protocol === 'http:' ? url : null
+}
 
 /**
  * Build the deep link URL for an existing calendar event.

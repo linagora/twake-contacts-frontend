@@ -97,6 +97,7 @@
       "other": "Khác"
     },
     "calendarEvent": {
+      "openInNewTab": "Mở Lịch trong thẻ mới",
       "heading": "Tạo",
       "title": "Thêm tiêu đề",
       "repeat": "Không lặp lại",

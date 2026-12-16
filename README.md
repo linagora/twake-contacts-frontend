@@ -240,7 +240,7 @@ with `npm run config:doc` (a test fails when it drifts).
 | `CONTACTS_NS` | `"http://open-paas.org/contacts"` | XML namespace of the contacts properties on the DAV server |
 | `MAIL_SPA_URL` | optional | Mail app URL template (`{localpart}`, `{workplaceFqdn}`), target of the "Send email" actions. Hidden when omitted |
 | `CHAT_SPA_URL` | optional | Chat app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`, `{target}`), target of the "Open chat" actions. Hidden when omitted |
-| `CALENDAR_SPA_URL` | optional | Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used to open created events from the result toast |
+| `CALENDAR_SPA_URL` | optional | Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used for the new-tab fallback and links to created events |
 | `WORKPLACE_FQDN_FALLBACK` | optional | Workplace FQDN template (`{localpart}`) used when the OIDC provider does not expose `workplaceFqdn` |
 | `SUPPORT_URL` | optional | Help link of the Twake Bar when the workplace session is unavailable |
 | `appList` | `[]` | Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js` |
@@ -256,8 +256,8 @@ with `npm run config:doc` (a test fails when it drifts).
 The **Create event** contact action discovers Calendar through the signed-in
 workplace. Request the `workplaceFqdn` scope in `SSO_SCOPE` if the provider
 supports it, or set `WORKPLACE_FQDN_FALLBACK` to the user's workplace host
-template. Set `CALENDAR_SPA_URL` to offer an **Open** link in the success
-toast when Calendar returns an event ID.
+template. Set `CALENDAR_SPA_URL` to offer a new-tab link if the embedded form
+cannot open and an **Open** link when Calendar returns a saved event ID.
 
 The workplace must map the Contacts OIDC client to its Contacts app for token
 exchange and return the exact Contacts origin (scheme, host and port) as the

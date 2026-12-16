@@ -1,5 +1,6 @@
 import { useAppSelector } from '@common/app/hooks'
 import {
+  getCalendarCreateUrl,
   getCalendarEventUrl,
   openCalendarEvent
 } from '@common/utils/calendarSpaUrl'
@@ -10,6 +11,7 @@ import {
   Box,
   Button,
   Dialog,
+  DialogActions,
   DialogCloseButton,
   DialogContent,
   DialogTitle,
@@ -139,6 +141,8 @@ export function CalendarEventIntentProvider({
       {attendee && (
         <CalendarEventDialog
           attendee={attendee}
+          localpart={localpart}
+          workplaceFqdn={workplaceFqdn}
           onClose={close}
           onResult={showResult}
         />
@@ -228,10 +232,14 @@ function CalendarEventDialogBody({
 
 function CalendarEventDialog({
   attendee,
+  localpart,
+  workplaceFqdn,
   onClose,
   onResult
 }: {
   attendee: string
+  localpart?: string
+  workplaceFqdn?: string
   onClose: () => void
   onResult: (result: EventResult) => void
 }): JSX.Element {
@@ -247,6 +255,9 @@ function CalendarEventDialog({
       onResult
     })
   const showClose = Boolean(failure) || !serviceOwnsClose
+  const fallbackUrl = failure
+    ? getCalendarCreateUrl(attendee, { localpart, workplaceFqdn })
+    : null
 
   return (
     <Dialog
@@ -273,6 +284,19 @@ function CalendarEventDialog({
         isMobile={isMobile}
         setContainer={setContainer}
       />
+      {fallbackUrl && (
+        <DialogActions>
+          <Button
+            component="a"
+            href={fallbackUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="contained"
+          >
+            {t('contacts.calendarEvent.openInNewTab')}
+          </Button>
+        </DialogActions>
+      )}
     </Dialog>
   )
 }

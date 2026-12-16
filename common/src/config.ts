@@ -161,7 +161,7 @@ export const CONFIG_SCHEMA = {
   ),
   CALENDAR_SPA_URL: optional(
     nonEmptyString,
-    'Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used to open created events from the result toast'
+    'Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used for the new-tab fallback and links to created events'
   ),
   WORKPLACE_FQDN_FALLBACK: optional(
     nonEmptyString,

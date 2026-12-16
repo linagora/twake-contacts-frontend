@@ -171,13 +171,6 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: user request (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742))
 - Why: users see `collected` contacts under "My contacts" and should not see an internal `collected` book label or have merged contacts written back into `collected`.
 - Scope: @contacts/common (`mergeContactsUtils.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`DuplicateGroupCard.tsx`).
-## 2026-12-09, [UX] Create event opens Calendar inside Contacts
-
-- Decision: the contact detail actions, row menu and contact-name popover open the workplace Calendar intent `CREATE io.cozy.calendar.events` in a dialog, prefill the contact’s first email address, and close the dialog when Calendar saves or cancels. When Calendar finishes with a created event or an error, Contacts shows a result toast; on success, if `CALENDAR_SPA_URL` and an event id are available, the toast includes an "Open" button linking to `<CALENDAR_SPA_URL>/event/:eventId`.
-- Decided by: requester, Codex conversation, 2026-12-09 (updated 2026-12-10 for the result toast and event deep link).
-- Why: users can create an event and return to the same contact or list without changing tabs, and the result toast lets them jump straight to the created event.
-- Scope: desktop and mobile in @contacts/private, with the workplace SDK in @contacts/common and the Calendar intent service. The workplace discovers Calendar, while `CALENDAR_SPA_URL` is reused as the host template for `/event/:eventId` deep links.
-
 ## 2026-12-09, [Architecture] Calendar intents use the registered Contacts origin
 
 - Decision: Contacts resolves the workplace from the SSO profile or `WORKPLACE_FQDN_FALLBACK` and reports a configuration mismatch before framing Calendar when the workplace names a different intent client origin.
@@ -205,13 +198,6 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: requester, 2026-12-09.
 - Why: Calendar supplies the form heading when the intent opens, and a taller loading modal avoids an abrupt height jump before the form renders.
 - Scope: desktop and mobile Calendar event dialog in @contacts/private.
-
-## 2026-12-10, [Architecture] Calendar event links use the plural route
-
-- Decision: Replaces the decision of 2026-12-09, "Create event opens Calendar inside Contacts", for its deep-link path only. The success toast links to `<CALENDAR_SPA_URL>/events/:eventId` using Calendar's returned `uid`.
-- Decided by: agent (PR [#768](https://github.com/linagora/twake-contacts-frontend/pull/768#discussion_r4867266480)), to be confirmed by the Contacts maintainers.
-- Why: Calendar uses the plural route for existing events.
-- Scope: both, the result toast in @contacts/private, the deep-link helper in @contacts/common, and the Calendar intent response.
 
 ## 2026-12-10, [Tech] Calendar intent diagnostics omit event payloads
 
@@ -247,3 +233,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: requester, Codex conversation, 2026-12-15.
 - Why: the loading dialog previews the form that Calendar is about to display.
 - Scope: desktop and mobile Calendar event dialog in @contacts/private and its translations in @contacts/common.
+
+## 2026-12-16, [UX] Create event opens Calendar inside Contacts
+
+- Decision: the detail actions, row menu and contact-name popover open the workplace Calendar intent `CREATE io.cozy.calendar.events` in a dialog, prefilled with the contact’s first email. The dialog closes on save or cancel. A successful save shows a toast that links to `<CALENDAR_SPA_URL>/events/:eventId` when the app URL and returned event UID are available. If startup fails and the configured app URL resolves, the dialog offers to open the prefilled form in a new tab.
+- Decided by: requester in the December 9–10 implementation and review of [#768](https://github.com/linagora/twake-contacts-frontend/pull/768).
+- Why: the embedded form keeps users in Contacts, and deployments can provide a recovery link and a public URL for the saved event.
+- Scope: desktop and mobile Calendar actions in @contacts/private and Calendar URL templates in @contacts/common.
