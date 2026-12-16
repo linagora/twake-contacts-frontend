@@ -192,3 +192,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (PR for [#786](https://github.com/linagora/twake-contacts-frontend/issues/786)), to be confirmed by chibenwa
 - Why: on a 360 px screen, the role selector and "Send" left the input 90 px, so its "Add contacts" placeholder was cut, without ellipsis since the field is focused.
 - Scope: mobile, `InviteSection.tsx` of @contacts/private.
+
+## 2026-12-16, [UI] The Mail composer moves by an invisible handle over Mail's header
+
+- Decision: the dialog of the Twake Mail composer is `draggable` (twake-mui). On desktop, while Mail loads or shows, a `DialogDragHandle` lies over the title of Mail's own header, inside the iframe's area: transparent, nothing shows but the move cursor. It is placed with twake-css utility classes only, `u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3`: the last 48px (`u-right-xxl`, 3rem) stay free for Mail's close button, and its 48px height is a padding (`u-pt-3`) on the empty handle, since twake-css has no 3rem height (`u-h-2-half` is 40px, `u-h-3` 64px would cover the first field of the composer). While Mail loads, the same handle lies over the header of the composer skeleton, whose close button (32px, 8px from the right edge) stays free too. No handle on mobile (full screen) nor in the failed state, where the visible title moves the dialog.
+- Decided by: the designer (no visible bar, no implicit top edge, which could cover Mail's close button), handle placement by agent (session for linagora/twake-ui#298), to be confirmed by Camille Moussu
+- Why: the page never gets the pointer events of an iframe, and the visually hidden title of the dialog cannot be grabbed. Mail's header (`ComposeIntentPage` of twake-mail-frontend) is 8px of padding around a 40px close button, so 48px from the right edge and 48px high cover its title and leave the button clickable. The repo forbids `sx` and custom styles.
+- Scope: @contacts/common (`MailComposerDialog.tsx`).
