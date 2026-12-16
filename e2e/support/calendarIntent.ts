@@ -66,6 +66,7 @@ export async function mockCalendarIntent(page: Page): Promise<void> {
           document.querySelector('output').textContent = event.data.attendees.join(',')
           reply('resize', { dimensions: { width: 570, height: 200 } })
           reply('hideCross')
+          reply('readyToUse')
         }, { once: true })
         document.querySelector('button').onclick = () => reply('cancel')
         reply('ready')

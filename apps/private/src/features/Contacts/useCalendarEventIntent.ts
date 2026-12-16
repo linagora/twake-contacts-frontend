@@ -1,8 +1,12 @@
 import { useAppSelector } from '@common/app/hooks'
 import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
-import { ensureSdkSignedIn } from '@common/utils/sdkSession'
-import { SdkAuthError, SdkError } from '@linagora/twake-sdk'
-import Intents, { type CozyIntent, type StartedIntent } from 'cozy-interapp'
+import {
+  createSdk,
+  SdkAuthError,
+  SdkError,
+  type Sdk
+} from '@linagora/twake-sdk'
+import { Intents, type CozyIntent, type StartedIntent } from 'cozy-interapp'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 const INTENT_TIMEOUT_MS = 30_000
@@ -17,17 +21,15 @@ export type EventResult =
 type IntentStage =
   'workplace sign-in' | 'intent creation' | 'service handshake or response'
 
+type PreparedCalendarIntent =
+  { intent: CozyIntent; failure: null } | { intent: null; failure: OpenFailure }
+
 function readIdField(value: unknown): string | null {
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
-    return trimmed || null
-  }
-  if (typeof value !== 'object' || value === null) return null
-  const record = value as Record<string, unknown>
-  const candidate = record.uid
-  return typeof candidate === 'string' && candidate.trim()
-    ? candidate.trim()
-    : null
+  const candidate =
+    typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>).uid
+      : value
+  return typeof candidate === 'string' ? candidate.trim() || null : null
 }
 
 function extractEventId(document: unknown): string | null {
@@ -65,9 +67,7 @@ function validateIntentAttributes(attributes: {
   return null
 }
 
-function createWorkplaceIntents(
-  sdk: Awaited<ReturnType<typeof ensureSdkSignedIn>>
-): Intents {
+function createWorkplaceIntents(sdk: Sdk, signal: AbortSignal): Intents {
   return new Intents({
     fetch: (method, path, body) =>
       sdk.stackClient.fetchJSON(
@@ -77,7 +77,7 @@ function createWorkplaceIntents(
           ? '/intents?force_session_id=true'
           : path,
         body,
-        { signal: AbortSignal.timeout(INTENT_TIMEOUT_MS) }
+        { signal }
       )
   })
 }
@@ -88,63 +88,116 @@ function getErrorStatus(error: unknown): number | undefined {
     : undefined
 }
 
+async function requestCalendarIntent(
+  sdk: Sdk,
+  attendee: string,
+  signal: AbortSignal
+): Promise<PreparedCalendarIntent> {
+  const intent = createWorkplaceIntents(sdk, signal).create(
+    'CREATE',
+    'io.cozy.calendar.events',
+    { attendees: [attendee] },
+    ['GET']
+  )
+  const { attributes } = await intent
+  signal.throwIfAborted()
+  const failure = validateIntentAttributes(attributes)
+  // Keep the thenable wrapped so callers can still call start().
+  return failure ? { intent: null, failure } : { intent, failure: null }
+}
+
+async function waitForCalendarRequest(
+  request: () => Promise<PreparedCalendarIntent>,
+  signal: AbortSignal
+): Promise<PreparedCalendarIntent> {
+  signal.throwIfAborted()
+  const aborted = Promise.withResolvers<never>()
+  const rejectOnAbort = (): void => aborted.reject(signal.reason)
+  signal.addEventListener('abort', rejectOnAbort, { once: true })
+  try {
+    return await Promise.race([request(), aborted.promise])
+  } finally {
+    signal.removeEventListener('abort', rejectOnAbort)
+  }
+}
+
+async function signInToWorkplace(
+  sdk: Sdk,
+  idToken: string,
+  signal: AbortSignal
+): Promise<void> {
+  await sdk.login(idToken)
+  // The SDK can finish signing in after the caller has stopped waiting.
+  if (signal.aborted) sdk.logout()
+  signal.throwIfAborted()
+}
+
 async function prepareCalendarIntent(
   platformURL: string | null | undefined,
   idToken: string | undefined,
-  attendee: string
-): Promise<
-  { intent: CozyIntent; failure: null } | { intent: null; failure: OpenFailure }
-> {
+  attendee: string,
+  signal: AbortSignal
+): Promise<PreparedCalendarIntent> {
   if (!platformURL || !idToken) {
     return { intent: null, failure: 'workplaceUnavailable' }
   }
 
+  // SDK 1.3.4 cannot abort token exchange or a shared 401 refresh. Isolate
+  // each Calendar attempt so reopening can always start a new exchange.
+  const sdk = createSdk({ platformURL })
   let stage: IntentStage = 'workplace sign-in'
   try {
-    const sdk = await ensureSdkSignedIn(platformURL, idToken)
-    stage = 'intent creation'
-    const intent = createWorkplaceIntents(sdk).create(
-      'CREATE',
-      'io.cozy.calendar.events',
-      { attendees: [attendee] },
-      ['GET']
-    )
-    const { attributes } = await intent
-    const validationFailure = validateIntentAttributes(attributes)
-    if (validationFailure) {
-      return { intent: null, failure: validationFailure }
-    }
-    return { intent, failure: null }
+    return await waitForCalendarRequest(async () => {
+      await signInToWorkplace(sdk, idToken, signal)
+      signal.throwIfAborted()
+      stage = 'intent creation'
+      return requestCalendarIntent(sdk, attendee, signal)
+    }, signal)
   } catch (error) {
-    console.error('[Calendar intent] Open failed', {
-      stage,
-      status: getErrorStatus(error)
-    })
+    if (error instanceof Error && error.name !== 'AbortError') {
+      console.error('[Calendar intent] Open failed', {
+        stage,
+        status: getErrorStatus(error)
+      })
+    }
     return {
       intent: null,
       failure: stage === 'workplace sign-in' ? 'workplaceUnavailable' : 'failed'
     }
+  } finally {
+    if (signal.aborted) sdk.logout()
   }
+}
+
+function notifyCreatedEvent(
+  created: unknown,
+  onResult: (result: EventResult) => void
+): void {
+  if (created == null) return
+  const eventId = extractEventId(created)
+  if (!eventId) {
+    console.warn('[Calendar intent] Created event payload has no recognized id')
+  }
+  onResult({ severity: 'success', eventId })
 }
 
 async function finishStartedIntent(
   started: StartedIntent,
   isCancelled: () => boolean,
-  onResult: (result: EventResult) => void,
-  onClose: () => void
+  {
+    onResult,
+    onClose,
+    onError
+  }: {
+    onResult: (result: EventResult) => void
+    onClose: () => void
+    onError: () => void
+  }
 ): Promise<void> {
   try {
     const created = await started
     if (isCancelled()) return
-    if (created != null) {
-      const eventId = extractEventId(created)
-      if (!eventId) {
-        console.warn(
-          '[Calendar intent] Created event payload has no recognized id'
-        )
-      }
-      onResult({ severity: 'success', eventId })
-    }
+    notifyCreatedEvent(created, onResult)
     onClose()
   } catch (error) {
     if (isCancelled()) return
@@ -152,8 +205,54 @@ async function finishStartedIntent(
       stage: 'service handshake or response',
       status: getErrorStatus(error)
     })
-    onResult({ severity: 'error' })
-    onClose()
+    onError()
+  }
+}
+
+function observeCalendarFrame(
+  container: HTMLDivElement,
+  getAvailableSize: () => { width: number; height: number; fullScreen: boolean }
+): {
+  resize: () => void
+  resizeTo: (dimensions: { width?: number; height?: number }) => void
+  disconnect: () => void
+} {
+  let preferredWidth = CALENDAR_FORM_WIDTH
+  let preferredHeight = CALENDAR_MIN_HEIGHT
+  const viewport = window.visualViewport
+
+  const resize = (): void => {
+    const available = getAvailableSize()
+    const width = available.fullScreen
+      ? available.width
+      : Math.min(preferredWidth, available.width)
+    const height = Math.min(preferredHeight, available.height)
+    container.querySelectorAll('iframe').forEach(frame => {
+      frame.width = String(Math.max(1, Math.floor(width)))
+      frame.height = String(Math.max(1, Math.floor(height)))
+    })
+  }
+
+  window.addEventListener('resize', resize)
+  viewport?.addEventListener('resize', resize)
+  return {
+    resize,
+    resizeTo: ({ width, height }) => {
+      // The frame can constrain Calendar's measurement to its header/footer.
+      preferredWidth = Math.max(
+        CALENDAR_FORM_WIDTH,
+        width ?? CALENDAR_FORM_WIDTH
+      )
+      preferredHeight = Math.max(
+        CALENDAR_MIN_HEIGHT,
+        height ?? CALENDAR_MIN_HEIGHT
+      )
+      resize()
+    },
+    disconnect: () => {
+      window.removeEventListener('resize', resize)
+      viewport?.removeEventListener('resize', resize)
+    }
   }
 }
 
@@ -197,24 +296,15 @@ export function useCalendarEventIntent({
 
     let cancelled = false
     let started: StartedIntent | undefined
-    let preferredWidth = CALENDAR_FORM_WIDTH
-    let preferredHeight = CALENDAR_MIN_HEIGHT
-
-    const resizeFrame = (): void => {
-      // Calendar can measure its fields while they are constrained by the
-      // frame. Keep a usable height even if it reports only the header/footer.
-      const available = availableSize()
-      const width = Math.floor(
-        available.fullScreen
-          ? available.width
-          : Math.min(preferredWidth, available.width)
+    let frameTimer: ReturnType<typeof setTimeout> | undefined
+    let formReady = false
+    const controller = new AbortController()
+    const requestTimer = setTimeout(() => {
+      controller.abort(
+        new DOMException('Calendar startup timed out', 'TimeoutError')
       )
-      const height = Math.floor(Math.min(preferredHeight, available.height))
-      container.querySelectorAll('iframe').forEach(frame => {
-        frame.width = String(Math.max(1, width))
-        frame.height = String(Math.max(1, height))
-      })
-    }
+    }, INTENT_TIMEOUT_MS)
+    const frame = observeCalendarFrame(container, () => availableSize())
 
     const startIntent = (
       intent: CozyIntent,
@@ -224,23 +314,15 @@ export function useCalendarEventIntent({
         title,
         focus: false,
         className: 'u-bdw-0 u-maw-100',
-        readyTimeout: INTENT_TIMEOUT_MS,
-        onReady: () => {
-          resizeFrame()
+        onReady: frame.resize,
+        onReadyToUse: () => {
+          clearTimeout(frameTimer)
+          formReady = true
+          frame.resize()
           setReady(true)
         },
-        onServiceReady: resizeFrame,
-        onResize: ({ dimensions }) => {
-          preferredWidth = Math.max(
-            CALENDAR_FORM_WIDTH,
-            dimensions.width ?? CALENDAR_FORM_WIDTH
-          )
-          preferredHeight = Math.max(
-            CALENDAR_MIN_HEIGHT,
-            dimensions.height ?? CALENDAR_MIN_HEIGHT
-          )
-          resizeFrame()
-        },
+        onServiceReady: frame.resize,
+        onResize: ({ dimensions }) => frame.resizeTo(dimensions),
         onHideCross: () => setServiceOwnsClose(true),
         onShowCross: () => setServiceOwnsClose(false)
       })
@@ -249,8 +331,10 @@ export function useCalendarEventIntent({
       const prepared = await prepareCalendarIntent(
         platformURL,
         idToken,
-        attendee
+        attendee,
+        controller.signal
       )
+      clearTimeout(requestTimer)
       if (cancelled) return
       if (prepared.failure) {
         setFailure(prepared.failure)
@@ -258,18 +342,34 @@ export function useCalendarEventIntent({
       }
 
       started = startIntent(prepared.intent, element)
-      await finishStartedIntent(started, () => cancelled, onResult, onClose)
+      frameTimer = setTimeout(() => {
+        started?.stop()
+        setFailure('failed')
+      }, INTENT_TIMEOUT_MS)
+      await finishStartedIntent(started, () => cancelled, {
+        onResult,
+        onClose,
+        onError: () => {
+          if (!formReady) {
+            setFailure('failed')
+            return
+          }
+          onResult({ severity: 'error' })
+          onClose()
+        }
+      })
+      clearTimeout(frameTimer)
     }
 
     void openIntent(container)
-    window.addEventListener('resize', resizeFrame)
-    window.visualViewport?.addEventListener('resize', resizeFrame)
 
     return () => {
       cancelled = true
+      clearTimeout(requestTimer)
+      clearTimeout(frameTimer)
+      controller.abort()
       started?.stop()
-      window.removeEventListener('resize', resizeFrame)
-      window.visualViewport?.removeEventListener('resize', resizeFrame)
+      frame.disconnect()
     }
   }, [attendee, container, idToken, onClose, onResult, platformURL, title])
 

@@ -254,7 +254,7 @@ function CalendarEventDialog({
       onClose,
       onResult
     })
-  const showClose = Boolean(failure) || !serviceOwnsClose
+  const showClose = !ready || Boolean(failure) || !serviceOwnsClose
   const fallbackUrl = failure
     ? getCalendarCreateUrl(attendee, { localpart, workplaceFqdn })
     : null

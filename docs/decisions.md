@@ -171,40 +171,6 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: user request (session for [#742](https://github.com/linagora/twake-contacts-frontend/issues/742))
 - Why: users see `collected` contacts under "My contacts" and should not see an internal `collected` book label or have merged contacts written back into `collected`.
 - Scope: @contacts/common (`mergeContactsUtils.ts`, `duplicateMergeRunner.ts`) and @contacts/private (`DuplicateGroupCard.tsx`).
-## 2026-12-09, [Architecture] Calendar intents use the registered Contacts origin
-
-- Decision: Contacts resolves the workplace from the SSO profile or `WORKPLACE_FQDN_FALLBACK` and reports a configuration mismatch before framing Calendar when the workplace names a different intent client origin.
-- Decided by: agent (Codex follow-up, 2026-12-09), to be confirmed by the Contacts maintainers.
-- Why: Calendar sends its handshake only to the origin the workplace names, and an unregistered local or external origin otherwise ends in a timeout.
-- Scope: @contacts/private Calendar intent and the workplace token-exchange and client-origin configuration.
-
-## 2026-12-09, [UI] The Calendar intent keeps enough height for its form
-
-- Decision: the Contacts dialog gives the Calendar iframe a starting height of 640 px, honors larger height requests, and limits the frame to the available viewport.
-- Decided by: agent (Codex follow-up, 2026-12-09), to be confirmed by the Contacts maintainers.
-- Why: a frame measured before its fields lay out can report only the height of the header and actions, which leaves no room for the fields.
-- Scope: desktop and mobile Calendar event dialog in @contacts/private.
-
-## 2026-12-09, [UI] The Calendar form fills the Contacts dialog
-
-- Decision: the Contacts dialog puts the Calendar frame directly at its edges, follows Calendar's resize requests within the viewport, and lets the Calendar page supply the visible surface once it takes over the close control.
-- Decided by: requester, Codex conversation, 2026-12-09, with Twake Chat as the visual reference.
-- Why: the Contacts backdrop and the Calendar form appear as one modal.
-- Scope: desktop and mobile Calendar event dialog in @contacts/private.
-
-## 2026-12-09, [UI] The Calendar loading dialog shows a loading circle
-
-- Decision: while the Calendar intent connects and loads its iframe (`onReady`), the Contacts dialog displays a centered `CircularProgress` indicator inside a taller dialog body without a visible title, keeping its accessible name and close control, then reveals the iframe so Calendar can display its own loading screen and form.
-- Decided by: requester, 2026-12-09.
-- Why: Calendar supplies the form heading when the intent opens, and a taller loading modal avoids an abrupt height jump before the form renders.
-- Scope: desktop and mobile Calendar event dialog in @contacts/private.
-
-## 2026-12-10, [Tech] Calendar intent diagnostics omit event payloads
-
-- Decision: Contacts logs status information for Calendar intent results and omits the event payload from diagnostics.
-- Decided by: agent (PR [#768](https://github.com/linagora/twake-contacts-frontend/pull/768#discussion_r4867266489)), to be confirmed by the Contacts maintainers.
-- Why: Calendar results can contain event titles, attendee details and video-conference links.
-- Scope: both, the Calendar event intent hook in @contacts/private.
 
 ## 2026-12-10, [Architecture] A Sentry report says what failed, never whom it concerned
 
@@ -240,3 +206,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: requester in the December 9–10 implementation and review of [#768](https://github.com/linagora/twake-contacts-frontend/pull/768).
 - Why: the embedded form keeps users in Contacts, and deployments can provide a recovery link and a public URL for the saved event.
 - Scope: desktop and mobile Calendar actions in @contacts/private and Calendar URL templates in @contacts/common.
+
+## 2026-12-16, [UI] The Calendar skeleton stays until the form is ready
+
+- Decision: the dialog displays the shared `CalendarEventSkeleton` until Calendar signals `readyToUse`. The form fills the dialog, starts at a height of 640 px, and follows Calendar’s resize requests within the viewport. Contacts keeps its close button while loading and follows Calendar’s close-control messages once the form is ready.
+- Decided by: requester in the December 9 and 15 implementation and review of #768.
+- Why: the form can request a smaller height before its fields lay out, and iframe load can precede the form being usable.
+- Scope: desktop and mobile Calendar dialog in @contacts/private.
+
+## 2026-12-16, [Architecture] Calendar intent startup is bounded
+
+- Decision: Contacts resolves the workplace from SSO or `WORKPLACE_FQDN_FALLBACK` and reports a missing service or client-origin mismatch before framing Calendar. Intent creation requests a session code for stack-hosted services. Each open uses an isolated SDK client and allows up to 30 seconds for sign-in, intent creation and its refresh/retry combined, then up to 30 seconds for Calendar to signal readiness. Intent creation checks cancellation before validating the returned service and origin. Diagnostics omit event payloads.
+- Decided by: review of #768, building on the December 9–10 origin validation and diagnostics decisions.
+- Why: the handshake requires the exact registered client origin, and SDK 1.3.4 does not pass the intent’s abort signal into token exchange or refresh. A fresh client lets a retry recover from a stalled request. Event payloads can contain attendee details and conference links.
+- Scope: @contacts/private Calendar intent and the workplace token-exchange and client-origin configuration.

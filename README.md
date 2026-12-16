@@ -269,9 +269,10 @@ that origin to frame it.
 
 For the form to fill the Contacts dialog, the Calendar service URL must point
 to a build that includes [Calendar #2218](https://github.com/linagora/twake-calendar-frontend/pull/2218).
-Earlier Calendar builds open a second dialog inside the iframe with their own
-margins. Check `data.attributes.services[].href` in the intent creation
-response to find the Calendar deployment that needs the update.
+Earlier Calendar builds open a second dialog inside the iframe. The service
+must also send `readyToUse` when its form is usable. Check
+`data.attributes.services[].href` in the intent creation response to find the
+Calendar deployment that needs the update.
 
 **Note**: `.env.js` is gitignored, so each environment can have its own configuration.
 
