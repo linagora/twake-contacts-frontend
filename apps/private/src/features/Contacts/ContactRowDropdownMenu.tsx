@@ -17,6 +17,7 @@ import {
   Moveto
 } from '@linagora/twake-icons'
 import { useI18n } from 'twake-i18n'
+import type { JSX } from 'react'
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
@@ -35,8 +36,6 @@ interface ContactRowDropdownMenuProps {
   readOnly?: boolean
 }
 
-const getFirstEmail = (contact: Contact): string => contact?.emails?.[0]?.value
-
 const getChatTarget = (contact: Contact): string | undefined => {
   const matrixProfile = contact?.socialProfiles?.find(
     p => p.type?.toLowerCase() === 'matrix'
@@ -44,12 +43,22 @@ const getChatTarget = (contact: Contact): string | undefined => {
   return matrixProfile?.value
 }
 
-interface MenuItemDescriptor {
-  key: string
-  icon: typeof Pen
-  label: string
-  onClick: () => void
-  disabled?: boolean
+function renderActionItem(
+  icon: typeof Pen,
+  label: string,
+  onClick: (() => void) | undefined,
+  disabled = false
+): JSX.Element | null {
+  if (!onClick) return null
+
+  return (
+    <ActionsMenuItem onClick={onClick} disabled={disabled}>
+      <ListItemIcon>
+        <Icon icon={icon} />
+      </ListItemIcon>
+      <ListItemText>{label}</ListItemText>
+    </ActionsMenuItem>
+  )
 }
 
 export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
@@ -66,121 +75,75 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   const { t } = useI18n()
   const createCalendarEvent = useCreateCalendarEvent()
   const { isMobile } = useBreakpoints()
+  const isMenuOpen = Boolean(anchorEl)
+
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
   const { composeMail } = useMailComposer()
 
-  const firstEmail = getFirstEmail(contact)
+  const firstEmail = contact?.emails?.[0]?.value
   const chatTarget = getChatTarget(contact)
+  const canEdit = isMobile && !readOnly
 
-  const runAndClose =
-    (fn: () => void): (() => void) =>
-    () => {
-      onClose()
-      fn()
-    }
+  const handleSendMail = (): void => {
+    onClose()
+    if (!firstEmail) return
 
-  const items: MenuItemDescriptor[] = [
-    ...(isMobile && !readOnly && onEdit
-      ? [
-          {
-            key: 'edit',
-            icon: Pen,
-            label: t('contacts.menu.edit'),
-            onClick: onEdit
-          }
-        ]
-      : []),
-    {
-      key: 'sendMail',
-      icon: EmailOpen,
-      label: t('contacts.menu.sendMail'),
-      disabled: !firstEmail,
-      onClick: runAndClose(() => {
-        if (firstEmail) composeMail(firstEmail)
-      })
-    },
-    ...(chatTarget
-      ? [
-          {
-            key: 'openChat',
-            icon: Discuss,
-            label: t('contacts.menu.openChat'),
-            onClick: runAndClose(() => openChat(chatTarget, { workplaceFqdn }))
-          }
-        ]
-      : []),
-    {
-      key: 'createEvent',
-      icon: CalendarToday,
-      label: t('contacts.menu.createEvent'),
-      disabled: !firstEmail,
-      onClick: runAndClose(() => {
-        if (firstEmail) createCalendarEvent?.(firstEmail)
-      })
-    },
-    ...(!readOnly && onOpenCopyDialog
-      ? [
-          {
-            key: 'copy',
-            icon: Copy,
-            label: t('contacts.copyContact.title'),
-            onClick: onOpenCopyDialog
-          }
-        ]
-      : []),
-    ...(!readOnly && onOpenMoveDialog
-      ? [
-          {
-            key: 'move',
-            icon: Moveto,
-            label: t('contacts.moveContact.title'),
-            onClick: onOpenMoveDialog
-          }
-        ]
-      : []),
-    ...(onExport
-      ? [
-          {
-            key: 'export',
-            icon: Download,
-            label: t('contacts.menu.export'),
-            onClick: onExport
-          }
-        ]
-      : []),
-    ...(!readOnly
-      ? [
-          {
-            key: 'delete',
-            icon: Trash,
-            label: t('contacts.menu.delete'),
-            onClick: onOpenDeleteDialog
-          }
-        ]
-      : [])
-  ]
+    composeMail(firstEmail)
+  }
+
+  const handleOpenChat = (): void => {
+    onClose()
+    if (!chatTarget) return
+
+    openChat(chatTarget, { workplaceFqdn })
+  }
+
+  const handleCreateEvent = (): void => {
+    onClose()
+    if (!firstEmail) return
+
+    createCalendarEvent?.(firstEmail)
+  }
 
   return (
     <ActionsMenu
       ref={{ current: anchorEl }}
-      open={Boolean(anchorEl)}
+      open={isMenuOpen}
       onClose={onClose}
       onClick={e => e.stopPropagation()}
     >
-      {items.map(item => (
-        <ActionsMenuItem
-          key={item.key}
-          onClick={item.onClick}
-          disabled={item.disabled}
-        >
-          <ListItemIcon>
-            <Icon icon={item.icon} />
-          </ListItemIcon>
-          <ListItemText>{item.label}</ListItemText>
-        </ActionsMenuItem>
-      ))}
+      {canEdit && renderActionItem(Pen, t('contacts.menu.edit'), onEdit)}
+      {renderActionItem(
+        EmailOpen,
+        t('contacts.menu.sendMail'),
+        handleSendMail,
+        !firstEmail
+      )}
+      {chatTarget &&
+        renderActionItem(Discuss, t('contacts.menu.openChat'), handleOpenChat)}
+      {renderActionItem(
+        CalendarToday,
+        t('contacts.menu.createEvent'),
+        handleCreateEvent,
+        !firstEmail
+      )}
+      {!readOnly &&
+        renderActionItem(
+          Copy,
+          t('contacts.copyContact.title'),
+          onOpenCopyDialog
+        )}
+      {!readOnly &&
+        renderActionItem(
+          Moveto,
+          t('contacts.moveContact.title'),
+          onOpenMoveDialog
+        )}
+      {renderActionItem(Download, t('contacts.menu.export'), onExport)}
+      {!readOnly &&
+        renderActionItem(Trash, t('contacts.menu.delete'), onOpenDeleteDialog)}
     </ActionsMenu>
   )
 }
