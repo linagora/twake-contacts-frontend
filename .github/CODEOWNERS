@@ -9,3 +9,5 @@
 /common/src/features/Contacts/contactListings.ts @zatteo @lethemanh
 /common/src/features/Contacts/services/ @chibenwa @Eriikah
 /docs/ @chibenwa @zatteo
+# No owner: most pull requests add an entry here, whatever area they touch.
+/docs/decisions.md
