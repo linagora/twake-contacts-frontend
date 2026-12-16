@@ -167,7 +167,11 @@ describe('MailComposerProvider', () => {
     // A skeleton of the composer shows while Twake Mail loads, hidden
     expect(screen.queryByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).toBe(null)
-    expect(screen.getByTestId('mail-composer-frame')).toHaveClass('u-hide')
+    // Laid out under the skeleton, at its width, out of reach of the keyboard
+    const frame = screen.getByTestId('mail-composer-frame')
+    expect(frame).not.toHaveClass('u-hide')
+    expect(frame).toHaveClass('u-pos-absolute')
+    expect(frame).toHaveAttribute('inert')
     const skeleton = screen.getByTestId('mail-composer-skeleton')
     expect(screen.getByRole('status')).toHaveTextContent('Opening Twake Mail…')
     expect(skeleton).toHaveTextContent('alice@example.com')
@@ -182,7 +186,8 @@ describe('MailComposerProvider', () => {
       events.onReadyToUse()
       events.onHideCross()
     })
-    expect(screen.getByTestId('mail-composer-frame')).not.toHaveClass('u-hide')
+    expect(frame).not.toHaveClass('u-pos-absolute')
+    expect(frame).not.toHaveAttribute('inert')
     expect(screen.queryByTestId('mail-composer-skeleton')).toBe(null)
     expect(screen.queryByRole('button', { name: 'Close' })).toBe(null)
     expect(
