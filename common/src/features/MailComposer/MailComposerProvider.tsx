@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { MailComposerDialog } from './MailComposerDialog'
 import type { MailComposeOutcome } from './mailComposeIntent'
+import { ReplaceMailDialog } from './ReplaceMailDialog'
 import { useMailComposeAvailability } from './useMailComposeAvailability'
 import { MailComposerContext, type MailComposer } from './useMailComposer'
 
@@ -24,26 +25,44 @@ export const MailComposerProvider: React.FC<{ children: React.ReactNode }> = ({
     state => state.user.userData?.workplaceFqdn
   )
   const [recipient, setRecipient] = useState<string | null>(null)
+  // A new email asked for while another is being written
+  const [pending, setPending] = useState<string | null>(null)
+  // Changed to start another composer in place of the one open
+  const [composerKey, setComposerKey] = useState(0)
   const [outcome, setOutcome] = useState<ClosedOutcome>('sent')
   const [isOutcomeShown, setOutcomeShown] = useState(false)
 
   const composeMail = useCallback(
     (to: string): void => {
       if (sdk) {
-        setRecipient(to)
+        // The composer stays open beside the contacts: ask before replacing it
+        if (recipient) setPending(to)
+        else setRecipient(to)
         return
       }
       openMailComposer(to, { workplaceFqdn })
     },
-    [sdk, workplaceFqdn]
+    [sdk, workplaceFqdn, recipient]
   )
 
-  const handleClose = useCallback((closed: MailComposeOutcome): void => {
-    setRecipient(null)
-    if (closed === 'cancelled') return
-    setOutcome(closed)
-    setOutcomeShown(true)
-  }, [])
+  const handleReplace = (): void => {
+    setRecipient(pending)
+    setComposerKey(key => key + 1)
+    setPending(null)
+  }
+
+  const handleClose = useCallback(
+    (closed: MailComposeOutcome): void => {
+      // The email asked for while this one was being written opens now
+      setRecipient(pending)
+      if (pending) setComposerKey(key => key + 1)
+      setPending(null)
+      if (closed === 'cancelled') return
+      setOutcome(closed)
+      setOutcomeShown(true)
+    },
+    [pending]
+  )
 
   const value = useMemo<MailComposer>(() => ({ composeMail }), [composeMail])
 
@@ -52,12 +71,18 @@ export const MailComposerProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
       {sdk && recipient && (
         <MailComposerDialog
+          key={composerKey}
           sdk={sdk}
           to={recipient}
           workplaceFqdn={workplaceFqdn}
           onClose={handleClose}
         />
       )}
+      <ReplaceMailDialog
+        open={pending !== null}
+        onCancel={() => setPending(null)}
+        onConfirm={handleReplace}
+      />
       <Snackbar
         open={isOutcomeShown}
         autoHideDuration={6000}

@@ -262,3 +262,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (session for linagora/twake-ui#298, live check of PR [#796](https://github.com/linagora/twake-contacts-frontend/pull/796)), to be confirmed by Camille Moussu
 - Why: Mail lays itself out for the width of its frame when it starts and keeps that layout. In a frame hidden with `display: none`, 0px wide, it drew its phone layout, without its header and its close button, under the skeleton that shows them; the drag handle then covered its recipients. twake-css has no `visibility: hidden` class.
 - Scope: both, `MailComposerDialog.tsx` of @contacts/common.
+
+## 2026-12-17, [UX] The Mail composer stays open beside the contacts
+
+- Decision: the composer of Twake Mail opens in the `DockedDialog` of twake-mui, at the bottom right of the window, and the contacts stay usable beside it: no backdrop, no focus trap, and neither Escape nor a click beside it closes it, only its own close buttons (Mail's, which saves the draft, the skeleton's while Mail loads, the failure's). It sits under the modals of the app. A second email asked for while one is open asks "Close the email you are writing?": keep writing, or close it and write the new one, at the risk of losing the changes Mail has not yet saved as a draft. The drag handle over Mail's header and the frame laid out under the skeleton stay as they were.
+- Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
+- Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
+- Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
