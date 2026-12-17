@@ -42,15 +42,15 @@
     "twake-calendar-side-service": ">=2.4.7.7"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.8",
+    "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-stylus": "^2.1.0",
-    "@rsbuild/plugin-svgr": "^2.0.6",
+    "@rsbuild/plugin-svgr": "^2.0.7",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.14",
-    "@types/node": "^26.6.11",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "rslint-config-cozy-app": "^0.3.1",
@@ -59,7 +59,7 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "@vitest/coverage-v8": "^5.0.0",
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.3.0"
   },
   "overrides": {
     "typescript": "$typescript",

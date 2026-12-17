@@ -1,6 +1,10 @@
 import { ContactFormPage, ContactPage, LoginPage } from '../pages'
 import { READ_ONLY } from '../support/dav'
 import { expect, test } from '../support/fixtures'
+import {
+  expectCalendarIntent,
+  mockCalendarIntent
+} from '../support/calendarIntent'
 import { popupUrl } from '../support/popups'
 
 const JANE = {
@@ -72,11 +76,12 @@ test.describe('VIEW contact page', () => {
     ).toHaveCount(0)
   })
 
-  test('VIEW-03 Send email, Chat and Schedule open the other apps', async ({
+  test('VIEW-03 contact actions launch mail, chat and the Calendar intent', async ({
     page,
     user,
     dav
   }) => {
+    await mockCalendarIntent(page)
     await dav.createAddressBook({ id: 'qa-book', name: 'QA Book' })
     await dav.putContact('qa-book', JANE)
     await dav.putContact('qa-book', { firstName: 'Name', lastName: 'Only' })
@@ -95,9 +100,10 @@ test.describe('VIEW contact page', () => {
     expect(await popupUrl(page, () => contact.chatButton.click())).toBe(
       'http://chat.e2e.local/#/chat/@jane'
     )
-    expect(await popupUrl(page, () => contact.scheduleButton.click())).toBe(
-      'http://calendar.e2e.local/newEvent?attendee=jane.doe%40example.com'
-    )
+    const contactUrl = page.url()
+    await contact.scheduleButton.click()
+    await expectCalendarIntent(page, 'jane.doe@example.com')
+    await expect(page).toHaveURL(contactUrl)
 
     await contact.backLink.click()
     await contacts.openContact('Name Only')

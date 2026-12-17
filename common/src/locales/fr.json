@@ -96,11 +96,30 @@
       "home": "Domicile",
       "other": "Autre"
     },
+    "calendarEvent": {
+      "openInNewTab": "Ouvrir Agenda dans un nouvel onglet",
+      "heading": "Créer",
+      "title": "Ajouter un titre",
+      "repeat": "Ne se répète pas",
+      "participants": "Ajouter des participants",
+      "videoConference": "Ajouter une visioconférence",
+      "description": "Ajouter une description",
+      "attachment": "Ajouter un fichier depuis le drive",
+      "location": "Ajouter un lieu",
+      "calendar": "Calendrier",
+      "moreOptions": "Plus d'options",
+      "loading": "Ouverture de Twake Calendar…"
+    },
     "menu": {
       "more": "Plus d'actions",
       "sendMail": "Envoyer un e-mail",
       "openChat": "Ouvrir le chat",
       "createEvent": "Créer un événement",
+      "createEventSuccess": "Événement créé",
+      "openEvent": "Ouvrir",
+      "createEventFailed": "Impossible d’ouvrir le formulaire de création d’événement. Réessayez.",
+      "createEventWorkplaceUnavailable": "Contacts n’a pas pu se connecter à votre espace de travail pour ouvrir Agenda.",
+      "createEventOriginMismatch": "Impossible d’ouvrir Agenda depuis cette adresse de Contacts.",
       "edit": "Modifier",
       "rename": "Renommer",
       "delete": "Supprimer",
@@ -243,7 +262,8 @@
     "unknown": "Une erreur inconnue s'est produite",
     "retry": "Réessayer",
     "version": "Version %{version}",
-    "loadUser": "Impossible de charger vos informations utilisateur"
+    "loadUser": "Impossible de charger vos informations utilisateur",
+    "signIn": "Impossible de vous connecter. Vérifiez votre connexion et réessayez."
   },
   "configError": {
     "title": "L’application est mal configurée",

@@ -96,11 +96,30 @@
       "home": "Privat",
       "other": "Sonstige"
     },
+    "calendarEvent": {
+      "openInNewTab": "Kalender in neuem Tab öffnen",
+      "heading": "Erstellen",
+      "title": "Titel hinzufügen",
+      "repeat": "Keine Wiederholung",
+      "participants": "Teilnehmer hinzufügen",
+      "videoConference": "Videokonferenz hinzufügen",
+      "description": "Beschreibung hinzufügen",
+      "attachment": "Anhang aus Drive hinzufügen",
+      "location": "Ort hinzufügen",
+      "calendar": "Kalender",
+      "moreOptions": "Weitere Optionen",
+      "loading": "Twake Calendar wird geöffnet…"
+    },
     "menu": {
       "more": "Weitere Aktionen",
       "sendMail": "E-Mail senden",
       "openChat": "Chat öffnen",
       "createEvent": "Termin erstellen",
+      "createEventSuccess": "Ereignis erstellt",
+      "openEvent": "Öffnen",
+      "createEventFailed": "Das Formular zur Terminerstellung konnte nicht geöffnet werden. Versuche es erneut.",
+      "createEventWorkplaceUnavailable": "Kontakte konnte keine Verbindung zu deinem Arbeitsbereich herstellen, um den Kalender zu öffnen.",
+      "createEventOriginMismatch": "Von dieser Kontakte-Adresse aus lässt sich der Kalender nicht öffnen.",
       "edit": "Bearbeiten",
       "rename": "Umbenennen",
       "delete": "Löschen",
@@ -243,7 +262,8 @@
     "unknown": "Ein unbekannter Fehler ist aufgetreten",
     "retry": "Erneut versuchen",
     "version": "Version %{version}",
-    "loadUser": "Ihre Benutzerinformationen konnten nicht geladen werden"
+    "loadUser": "Ihre Benutzerinformationen konnten nicht geladen werden",
+    "signIn": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "configError": {
     "title": "Die Anwendung ist falsch konfiguriert",

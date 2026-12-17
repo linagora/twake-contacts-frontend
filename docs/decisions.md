@@ -193,6 +193,48 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: on a 360 px screen, the role selector and "Send" left the input 90 px, so its "Add contacts" placeholder was cut, without ellipsis since the field is focused.
 - Scope: mobile, `InviteSection.tsx` of @contacts/private.
 
+## 2026-12-15, [UI] The Calendar loading dialog previews the event form
+
+- Decision: Replaces the decision of 2026-12-09, "The Calendar loading dialog shows a loading circle". Contacts displays the shared `CalendarEventSkeleton` until the Calendar iframe signals `onReady`.
+- Decided by: requester, Codex conversation, 2026-12-15.
+- Why: the loading dialog previews the form that Calendar is about to display.
+- Scope: desktop and mobile Calendar event dialog in @contacts/private and its translations in @contacts/common.
+
+## 2026-12-15, [UI] The phone top bar cuts a long address book name with an ellipsis
+
+- Decision: in the phone top bar, the address book name stays on one line, cut with an ellipsis and given in full by its `title`; the actions on the right (Import, More actions, Theme) keep their width and the name takes what is left.
+- Decided by: agent (session for [#787](https://github.com/linagora/twake-contacts-frontend/issues/787)), to be confirmed by chibenwa
+- Why: a long name wrapped one word per line, grew the bar by about 50 px and pushed the Theme button past the screen edge.
+- Scope: mobile, `MobileTopBar.tsx` of @contacts/private.
+
+## 2026-12-16, [UX] Create event opens Calendar inside Contacts
+
+- Decision: the detail actions, row menu and contact-name popover open the workplace Calendar intent `CREATE io.cozy.calendar.events` in a dialog, prefilled with the contact’s first email. The dialog closes on save or cancel. A successful save shows a toast that links to `<CALENDAR_SPA_URL>/events/:eventId` when the app URL and returned event UID are available. If startup fails and the configured app URL resolves, the dialog offers to open the prefilled form in a new tab.
+- Decided by: requester in the December 9–10 implementation and review of [#768](https://github.com/linagora/twake-contacts-frontend/pull/768).
+- Why: the embedded form keeps users in Contacts, and deployments can provide a recovery link and a public URL for the saved event.
+- Scope: desktop and mobile Calendar actions in @contacts/private and Calendar URL templates in @contacts/common.
+
+## 2026-12-16, [UI] The Calendar skeleton stays until the form is ready
+
+- Decision: the dialog displays the shared `CalendarEventSkeleton` until Calendar signals `readyToUse`. The form fills the dialog, starts at a height of 640 px, and follows Calendar’s resize requests within the viewport. Contacts keeps its close button while loading and follows Calendar’s close-control messages once the form is ready.
+- Decided by: requester in the December 9 and 15 implementation and review of #768.
+- Why: the form can request a smaller height before its fields lay out, and iframe load can precede the form being usable.
+- Scope: desktop and mobile Calendar dialog in @contacts/private.
+
+## 2026-12-16, [Architecture] Calendar intent startup is bounded
+
+- Decision: Contacts resolves the workplace from SSO or `WORKPLACE_FQDN_FALLBACK` and reports a missing service or client-origin mismatch before framing Calendar. Intent creation requests a session code for stack-hosted services. Each open uses an isolated SDK client and allows up to 30 seconds for sign-in, intent creation and its refresh/retry combined, then up to 30 seconds for Calendar to signal readiness. Intent creation checks cancellation before validating the returned service and origin. Diagnostics omit event payloads.
+- Decided by: review of #768, building on the December 9–10 origin validation and diagnostics decisions.
+- Why: the handshake requires the exact registered client origin, and SDK 1.3.4 does not pass the intent’s abort signal into token exchange or refresh. A fresh client lets a retry recover from a stalled request. Event payloads can contain attendee details and conference links.
+- Scope: @contacts/private Calendar intent and the workplace token-exchange and client-origin configuration.
+
+## 2026-12-15, [UX] A sign-in that cannot start at load shows the error page
+
+- Decision: when the sign-in started at page load (`startLogin` of `useInitializeApp`) fails, the app stops its loader and shows the error page with "We could not sign you in. Check your connection and try again." and its Try Again, instead of the contacts skeleton for ever. The sign-in is not retried by itself, and the contacts routes still render before there is a user.
+- Decided by: agent (session for [#788](https://github.com/linagora/twake-contacts-frontend/issues/788), its recommended option 1), to be confirmed by chibenwa
+- Why: the failure was invisible (an unhandled rejection) and the skeleton told the user to wait for a page that never came; the error page, like the one of the sign-in callback, says what happened and offers the reload that fixes it.
+- Scope: desktop and mobile, `useInitializeApp.ts` and the locales of @contacts/common.
+
 ## 2026-12-16, [UI] The Mail composer moves by an invisible handle over Mail's header
 
 - Decision: the dialog of the Twake Mail composer is `draggable` (twake-mui). On desktop, while Mail loads or shows, a `DialogDragHandle` lies over the title of Mail's own header, inside the iframe's area: transparent, nothing shows but the move cursor. It is placed with twake-css utility classes only, `u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3`: the last 48px (`u-right-xxl`, 3rem) stay free for Mail's close button, and its 48px height is a padding (`u-pt-3`) on the empty handle, since twake-css has no 3rem height (`u-h-2-half` is 40px, `u-h-3` 64px would cover the first field of the composer). While Mail loads, the same handle lies over the header of the composer skeleton, whose close button (32px, 8px from the right edge) stays free too. No handle on mobile (full screen) nor in the failed state, where the visible title moves the dialog.

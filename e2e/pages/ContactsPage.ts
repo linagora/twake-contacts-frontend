@@ -51,6 +51,8 @@ export class ContactsPage {
   readonly themePicker: Locator
   /** Title of the list: "My contacts" or the name of the book */
   readonly heading: Locator
+  /** The top bar of the phone layout: Menu and the page title, then the actions on the right */
+  readonly mobileTopBar: Locator
   readonly mineTab: Locator
   readonly sharedTab: Locator
   /** Import button of the header (above a non-empty list) or of the empty state */
@@ -90,6 +92,8 @@ export class ContactsPage {
     this.searchBox = page.getByRole('combobox', { name: 'Search contacts...' })
     this.themePicker = page.getByRole('button', { name: 'Theme', exact: true })
     this.heading = this.main.getByRole('heading', { level: 1 })
+    // no landmark nor test id: the row holding the title and the row of the actions
+    this.mobileTopBar = this.heading.locator('xpath=../..')
     this.mineTab = this.main.getByRole('tab', { name: 'My contacts' })
     this.sharedTab = this.main.getByRole('tab', { name: 'Shared with me' })
     this.importButton = this.main.getByRole('button', { name: 'Import' })

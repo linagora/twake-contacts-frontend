@@ -40,22 +40,23 @@ var MAIL_SPA_URL = 'https://mail.example.com';
 //
 // Example:
 //   var CHAT_SPA_URL = 'https://{workplaceFqdn.localpart}-chat.{workplaceFqdn.domain}/#/bridge/web/#/chat/@{target}:{workplaceFqdn.domain}';
+
 //
 var CHAT_SPA_URL = 'https://{workplaceFqdn.localpart}-chat.{workplaceFqdn.domain}/#/bridge/web/#/chat/@{target}:{workplaceFqdn.domain}';
 
-// Base URL for the calendar application.
-// Supports the same placeholders as MAIL_SPA_URL.
+// Base URL for opening the event form in a new tab or linking to a created event.
+// Supports {localpart}, {workplaceFqdn}, {workplaceFqdn.localpart}, and {workplaceFqdn.domain} placeholders.
 //
-// Example:
+// Examples:
 //   var CALENDAR_SPA_URL = 'https://calendar.example.com';
-//   var CALENDAR_SPA_URL = 'https://'https://{workplaceFqdn.localpart}-calendar.{workplaceFqdn.domain}';
+//   var CALENDAR_SPA_URL = 'https://calendar.{workplaceFqdn}';
 //
 var CALENDAR_SPA_URL = 'https://calendar.example.com';
 
 // ============================================
 // Workplace FQDN Fallback (optional)
 // ============================================
-// Fallback used when the OIDC provider does not expose a workplace FQDN.
+// Fallback for Twake Bar and Calendar intents when SSO does not expose workplaceFqdn.
 // Supports {localpart} expression.
 //
 // Examples:

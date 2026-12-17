@@ -96,11 +96,30 @@
       "home": "Nhà riêng",
       "other": "Khác"
     },
+    "calendarEvent": {
+      "openInNewTab": "Mở Lịch trong thẻ mới",
+      "heading": "Tạo",
+      "title": "Thêm tiêu đề",
+      "repeat": "Không lặp lại",
+      "participants": "Thêm người tham gia",
+      "videoConference": "Thêm cuộc họp trực tuyến",
+      "description": "Thêm mô tả",
+      "attachment": "Thêm tệp từ Tdrive",
+      "location": "Thêm địa điểm",
+      "calendar": "Lịch",
+      "moreOptions": "Thêm tùy chọn",
+      "loading": "Đang mở Twake Calendar…"
+    },
     "menu": {
       "more": "Thao tác khác",
       "sendMail": "Gửi email",
       "openChat": "Mở trò chuyện",
       "createEvent": "Tạo sự kiện",
+      "createEventSuccess": "Đã tạo sự kiện",
+      "openEvent": "Mở",
+      "createEventFailed": "Không thể mở biểu mẫu tạo sự kiện. Vui lòng thử lại.",
+      "createEventWorkplaceUnavailable": "Danh bạ không thể kết nối với không gian làm việc để mở Lịch.",
+      "createEventOriginMismatch": "Không thể mở Lịch từ địa chỉ Danh bạ này.",
       "edit": "Chỉnh sửa",
       "rename": "Đổi tên",
       "delete": "Xóa",
@@ -243,7 +262,8 @@
     "unknown": "Có lỗi không xác định",
     "retry": "Thử lại",
     "version": "Phiên bản %{version}",
-    "loadUser": "Không thể tải thông tin người dùng"
+    "loadUser": "Không thể tải thông tin người dùng",
+    "signIn": "Không thể đăng nhập. Hãy kiểm tra kết nối của bạn và thử lại."
   },
   "configError": {
     "title": "Ứng dụng được cấu hình sai",

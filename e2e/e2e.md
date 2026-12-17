@@ -181,3 +181,4 @@ centring of VIEW-09, truncation looks of LIST-12 / VIEW-07, NAV-09), and the Dom
 - [ ] RESP-04 (P3) Phone contact page and form
 - [ ] RESP-05 (P3) Tablet widths between the phone and desktop layouts
 - [ ] RESP-06 (P3) Unsaved input survives crossing the phone breakpoint
+- [x] RESP-07 (P3) A long address book name stays on one line in the phone top bar, its actions stay on screen (#787) — `responsive.spec.ts`

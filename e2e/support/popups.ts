@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 /**
- * The URL of the tab an action opens: the links to the mail, chat and calendar apps. Their
+ * The URL of the tab an action opens: the links to the mail and chat apps. Their
  * hosts answer a blank page (support/fixtures.ts), so the tab keeps the URL it was opened with.
  */
 export async function popupUrl(

@@ -125,6 +125,19 @@ describe('MobileTopBar', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('keeps a long title on one line, cut with an ellipsis and readable in full on hover', () => {
+    const longTitle = 'International Partners Directory 2027'
+    renderMobileTopBar({ isAddressBookPage: true, title: longTitle })
+
+    const heading = screen.getByRole('heading', { name: longTitle })
+    expect(heading).toHaveStyle({
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis'
+    })
+    expect(heading).toHaveAttribute('title', longTitle)
+  })
+
   it('renders search button and hides title/import button when not on address book page', () => {
     const onToggleSearch = vi.fn()
     renderMobileTopBar({
