@@ -207,6 +207,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: a long name wrapped one word per line, grew the bar by about 50 px and pushed the Theme button past the screen edge.
 - Scope: mobile, `MobileTopBar.tsx` of @contacts/private.
 
+## 2026-12-15, [UI] On phones, the type of a phone or an address goes on its own line
+
+- Decision: below the mobile breakpoint, the Type selector of a phone number or an address of the contact form sits on its own line, under the value and as wide as it; the remove button stays to the right of the value. Larger screens keep the value, the type and the remove button on one line.
+- Decided by: agent (PR for [#785](https://github.com/linagora/twake-contacts-frontend/issues/785)), to be confirmed by chibenwa
+- Why: a third of a 360 px row leaves 44 px for the value next to the arrow of the Select, so "Home" and "Mobile" were cut, and their translations ("Domicile", "Sonstige", "Etiqueta") are longer still. A wider column would squeeze the value instead.
+- Scope: mobile, `EntryList` of the contact form of @contacts/private.
+
 ## 2026-12-16, [UX] Create event opens Calendar inside Contacts
 
 - Decision: the detail actions, row menu and contact-name popover open the workplace Calendar intent `CREATE io.cozy.calendar.events` in a dialog, prefilled with the contact’s first email. The dialog closes on save or cancel. A successful save shows a toast that links to `<CALENDAR_SPA_URL>/events/:eventId` when the app URL and returned event UID are available. If startup fails and the configured app URL resolves, the dialog offers to open the prefilled form in a new tab.

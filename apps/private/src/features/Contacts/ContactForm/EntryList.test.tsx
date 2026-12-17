@@ -74,7 +74,7 @@ describe('EntryList', () => {
       name: 'a single entry with type selector',
       entries: [{ type: 'home', value: '123' }],
       showTypeSelector: true,
-      sizes: [8, 4]
+      sizes: [12, 12]
     },
     {
       name: 'a single entry without type selector',
@@ -89,7 +89,7 @@ describe('EntryList', () => {
         { type: 'work', value: '456' }
       ],
       showTypeSelector: true,
-      sizes: [6, 4, 2]
+      sizes: [10, 2, 10]
     },
     {
       name: 'multiple entries without type selector',
@@ -101,7 +101,7 @@ describe('EntryList', () => {
       sizes: [10, 2]
     }
   ])(
-    'renders mobile full grid for $name',
+    'renders mobile full grid for $name, the type selector on its own line',
     ({ entries, showTypeSelector, sizes }) => {
       mockUseBreakpoints.mockReturnValue({
         isMobile: true,
@@ -133,6 +133,14 @@ describe('EntryList', () => {
           expect(items[index]).toHaveClass(`MuiGrid-grid-xs-${size}`)
         })
       })
+      if (showTypeSelector) {
+        rows.forEach(row => {
+          const items = row.querySelectorAll(':scope > .MuiGrid-root')
+          expect(
+            items[items.length - 1].querySelector('[role="combobox"]')
+          ).toBeInTheDocument()
+        })
+      }
       if (entries.length > 1 && showTypeSelector) {
         expect(
           screen.getByRole('button', { name: 'Remove phone' })
