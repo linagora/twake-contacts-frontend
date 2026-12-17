@@ -1,3 +1,4 @@
+import { ChatIntentProvider } from '@common/features/ChatIntent/ChatIntentProvider'
 import { config } from '@common/config'
 import { useAppSelector } from '@common/app/hooks'
 import { Error as ErrorPage } from '@common/components/Error/Error'
@@ -68,7 +69,9 @@ export default function App(): React.JSX.Element {
                 <WebSocketGate />
                 <MailComposerProvider>
                   <Router>
-                    <AppRoutes />
+                    <ChatIntentProvider>
+                      <AppRoutes />
+                    </ChatIntentProvider>
                   </Router>
                 </MailComposerProvider>
               </Suspense>

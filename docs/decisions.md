@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
 - Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
 - Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
+
+## 2026-12-17, [UX] Open contact conversations in a bottom-right Twake Chat dock
+
+- Decision: Open chat starts the Cozy intent `OPEN io.cozy.chat.conversations` with `{ email, chatDock: true }` (using the contact's first email) in a floating bottom-right dock (`ChatDock` / `ChatIntentPanel`) when a platform session is available, matching Twake Calendar (`twake-calendar-frontend#2328`): up to 2 expanded conversations side by side, minimized conversations stacked as up to 3 circular avatars plus an overflow menu, `ChatConversationSkeleton` from `@linagora/twake-app-skeleton/chat` while loading, media permissions (`clipboard-write; camera; microphone`) set on the intent iframe before insertion, and a separate call-setup overlay iframe clipped by `overlayClipPath`. Keep the Matrix link for contacts without email or sessions without intent support. On failure, offer the configured `CHAT_SPA_URL` link in a new tab.
+- Decided by: user request, matching `linagora/twake-calendar-frontend#2328`.
+- Why: Twake Chat can resolve an email through its directory even when the contact has no Matrix profile, and users can keep browsing Contacts while chatting with one or more contacts with the same docked experience as Twake Calendar.
+- Scope: both, `common/src/features/ChatIntent/*` of @contacts/common and private Contacts quick actions, contact menus and name popovers of @contacts/private.

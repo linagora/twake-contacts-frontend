@@ -1,3 +1,4 @@
+import { useChatIntent } from '@common/features/ChatIntent/ChatIntentProvider'
 import { config } from '@common/config'
 import { ContactEntry } from '@common/features/Contacts/contactsTypes'
 import {
@@ -13,7 +14,7 @@ import {
   generateMailComposerUrl,
   resolveChatSpaUrl
 } from '@linagora/twake-utils'
-import React from 'react'
+import React, { useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { useAppSelector } from '@common/app/hooks'
 import { ContactRowActions } from './ContactRowActions'
@@ -63,7 +64,12 @@ function ContactDisplayNameCell({
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
   )
+  const [popoverKey, setPopoverKey] = useState(0)
   const firstEmail = contact.emails[0]?.value
+  const chatTarget = contact.socialProfiles?.find(
+    p => p.type?.toLowerCase() === 'matrix'
+  )?.value
+  const intent = useChatIntent(firstEmail, chatTarget, contact.displayName)
   const mailUrl = resolveContactMailUrl(firstEmail, workplaceFqdn)
   const chatUrl = resolveContactChatUrl(contact, workplaceFqdn)
 
@@ -76,13 +82,17 @@ function ContactDisplayNameCell({
     </Stack>
   )
 
-  const hasActions = [mailUrl, firstEmail, chatUrl].some(Boolean)
+  const hasActions = [intent, mailUrl, firstEmail, chatUrl].some(Boolean)
   if (!hasActions) {
     return nameElement
   }
 
   return (
-    <ContactNamePopover name={contact.displayName} email={firstEmail ?? ''}>
+    <ContactNamePopover
+      key={popoverKey}
+      name={contact.displayName}
+      email={firstEmail ?? ''}
+    >
       {nameElement}
       <ContactPopover.Actions>
         <ContactPopover.EmailAction
@@ -97,8 +107,16 @@ function ContactDisplayNameCell({
           label={t('contacts.menu.createEvent')}
         />
         <ContactPopover.ChatAction
-          url={chatUrl ?? undefined}
-          disabled={!chatUrl}
+          url={intent ? undefined : (chatUrl ?? undefined)}
+          onClick={
+            intent
+              ? () => {
+                  intent()
+                  setPopoverKey(key => key + 1)
+                }
+              : undefined
+          }
+          disabled={!intent && !chatUrl}
           label={t('contacts.menu.openChat')}
         />
       </ContactPopover.Actions>

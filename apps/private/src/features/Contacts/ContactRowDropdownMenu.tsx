@@ -1,3 +1,4 @@
+import { useChatIntent } from '@common/features/ChatIntent/ChatIntentProvider'
 import {
   ActionsMenu,
   ActionsMenuItem,
@@ -85,6 +86,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   const firstEmail = contact?.emails?.[0]?.value
   const chatTarget = getChatTarget(contact)
   const canEdit = isMobile && !readOnly
+  const intent = useChatIntent(firstEmail, chatTarget, contact.displayName)
 
   const handleSendMail = (): void => {
     onClose()
@@ -95,6 +97,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
 
   const handleOpenChat = (): void => {
     onClose()
+    if (intent) return intent()
     if (!chatTarget) return
 
     openChat(chatTarget, { workplaceFqdn })
@@ -121,7 +124,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
         handleSendMail,
         !firstEmail
       )}
-      {chatTarget &&
+      {(intent || chatTarget) &&
         renderActionItem(Discuss, t('contacts.menu.openChat'), handleOpenChat)}
       {renderActionItem(
         CalendarToday,
