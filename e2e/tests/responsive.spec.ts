@@ -93,4 +93,41 @@ test.describe('RESP phone layout', () => {
     await expect(page).toHaveURL('/contacts/qa-book')
     await expect(drawer.getByRole('button', { name: 'QA Book' })).toBeHidden()
   })
+
+  test('RESP-07 a long address book name does not push the top bar actions off screen', async ({
+    page,
+    user,
+    dav
+  }) => {
+    const longName =
+      'Association des anciens élèves du lycée professionnel de la vallée'
+    await dav.createAddressBook({ id: 'short-book', name: 'QA Book' })
+    await dav.createAddressBook({ id: 'long-book', name: longName })
+    await dav.putContact('short-book', { firstName: 'Anna', lastName: 'Short' })
+    await dav.putContact('long-book', { firstName: 'Lena', lastName: 'Long' })
+    const contacts = await new LoginPage(page).loginAs(user)
+    const openBook = async (name: string): Promise<void> => {
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await contacts.book(name).click()
+      await expect(contacts.heading).toHaveText(name)
+    }
+
+    await openBook('QA Book')
+    const shortBar = await contacts.mobileTopBar.boundingBox()
+
+    await openBook(longName)
+    await expect(contacts.heading).toHaveAttribute('title', longName)
+    // Menu, Import, More actions, Theme
+    const buttons = contacts.mobileTopBar.getByRole('button')
+    await expect(buttons).toHaveCount(4)
+    for (const button of await buttons.all()) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+    }
+    const longBar = await contacts.mobileTopBar.boundingBox()
+    expect(longBar?.height).toBe(shortBar?.height)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    )
+    expect(overflow).toBe(false)
+  })
 })
