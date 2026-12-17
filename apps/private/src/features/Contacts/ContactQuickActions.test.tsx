@@ -7,12 +7,14 @@ import { setupStore } from '@common/app/store'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { UserState } from '@common/features/User/UserSlice'
 import en from '@common/locales/en.json'
-import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
 import { openMailComposer } from '@common/utils/mailSpaUrl'
 import { ContactQuickActions } from './ContactQuickActions'
 
-vi.mock('@common/utils/calendarSpaUrl')
+const createCalendarEvent = vi.hoisted(() => vi.fn())
+vi.mock('./CalendarEventIntent', () => ({
+  useCreateCalendarEvent: () => createCalendarEvent
+}))
 vi.mock('@common/utils/chatSpaUrl')
 vi.mock('@common/utils/mailSpaUrl')
 
@@ -154,13 +156,11 @@ describe('ContactQuickActions', () => {
     })
   })
 
-  it('calls openCalendarEvent when calendar button is clicked', () => {
+  it('opens the calendar intent with the contact email', () => {
     renderQuickActions()
 
     fireEvent.click(screen.getByTestId('contact-calendar-button'))
 
-    expect(openCalendarEvent).toHaveBeenCalledWith('alice@example.com', {
-      workplaceFqdn: 'twake.app'
-    })
+    expect(createCalendarEvent).toHaveBeenCalledWith('alice@example.com')
   })
 })

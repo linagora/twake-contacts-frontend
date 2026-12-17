@@ -1,11 +1,11 @@
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
-import { openCalendarEvent } from '@common/utils/calendarSpaUrl'
 import { openChat } from '@common/utils/chatSpaUrl'
 import { CalendarToday, Discuss, EmailOpen, Icon } from '@linagora/twake-icons'
-import { Button, Stack, useBreakpoints } from '@linagora/twake-mui'
+import { Button, Stack, Tooltip, useBreakpoints } from '@linagora/twake-mui'
 import { useI18n } from 'twake-i18n'
+import { useCreateCalendarEvent } from './CalendarEventIntent'
 
 export interface ContactQuickActionsProps {
   contact: Contact
@@ -33,23 +33,34 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
   onClick,
   disabled,
   isMobile
-}) => (
-  <Button
-    variant={disabled ? 'contained' : 'ghost'}
-    startIcon={!isMobile ? <Icon icon={icon} /> : undefined}
-    aria-label={label}
-    data-testid={testId}
-    onClick={onClick}
-    disabled={disabled}
-  >
-    {isMobile ? <Icon icon={icon} /> : label}
-  </Button>
-)
+}) => {
+  const button = (
+    <Button
+      variant={disabled ? 'contained' : 'ghost'}
+      startIcon={!isMobile ? <Icon icon={icon} /> : undefined}
+      aria-label={label}
+      data-testid={testId}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      {isMobile ? <Icon icon={icon} /> : label}
+    </Button>
+  )
+
+  return isMobile ? (
+    <Tooltip title={label}>
+      <span>{button}</span>
+    </Tooltip>
+  ) : (
+    button
+  )
+}
 
 export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
   contact
 }) => {
   const { t } = useI18n()
+  const createCalendarEvent = useCreateCalendarEvent()
   const { isMobile } = useBreakpoints()
   const workplaceFqdn = useAppSelector(
     state => state.user.userData?.workplaceFqdn
@@ -83,7 +94,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
       label: t('contacts.menu.createEvent'),
       testId: 'contact-calendar-button',
       onClick: (): void => {
-        if (firstEmail) openCalendarEvent(firstEmail, { workplaceFqdn })
+        if (firstEmail) createCalendarEvent?.(firstEmail)
       },
       disabled: !firstEmail
     }

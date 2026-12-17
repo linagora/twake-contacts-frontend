@@ -27,6 +27,7 @@ import { getAddressBookDisplayName } from '@common/features/Contacts/contactsUti
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useI18n } from 'twake-i18n'
+import { CalendarEventIntentProvider } from './CalendarEventIntent'
 import { AddressBookSuccessSnackbar } from './AddressBookSuccessSnackbar'
 import { ContactTransferSnackbar } from './ContactTransferSnackbar'
 import { ContactsSidebar } from './ContactsSidebar'
@@ -341,7 +342,9 @@ export const ContactsPage: React.FC = () => {
               {t(error)}
             </Alert>
           )}
-          <Outlet />
+          <CalendarEventIntentProvider>
+            <Outlet />
+          </CalendarEventIntentProvider>
           <MobileCreateContactFab
             isAddressBookPage={isAddressBookPage}
             createLink={createLink}
