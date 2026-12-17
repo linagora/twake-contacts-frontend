@@ -262,7 +262,8 @@
     "unknown": "An unknown error occurred",
     "retry": "Try Again",
     "version": "Version %{version}",
-    "loadUser": "Failed to load your user information"
+    "loadUser": "Failed to load your user information",
+    "signIn": "We could not sign you in. Check your connection and try again."
   },
   "configError": {
     "title": "The application is misconfigured",

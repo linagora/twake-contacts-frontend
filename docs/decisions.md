@@ -220,3 +220,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: review of #768, building on the December 9–10 origin validation and diagnostics decisions.
 - Why: the handshake requires the exact registered client origin, and SDK 1.3.4 does not pass the intent’s abort signal into token exchange or refresh. A fresh client lets a retry recover from a stalled request. Event payloads can contain attendee details and conference links.
 - Scope: @contacts/private Calendar intent and the workplace token-exchange and client-origin configuration.
+
+## 2026-12-15, [UX] A sign-in that cannot start at load shows the error page
+
+- Decision: when the sign-in started at page load (`startLogin` of `useInitializeApp`) fails, the app stops its loader and shows the error page with "We could not sign you in. Check your connection and try again." and its Try Again, instead of the contacts skeleton for ever. The sign-in is not retried by itself, and the contacts routes still render before there is a user.
+- Decided by: agent (session for [#788](https://github.com/linagora/twake-contacts-frontend/issues/788), its recommended option 1), to be confirmed by chibenwa
+- Why: the failure was invisible (an unhandled rejection) and the skeleton told the user to wait for a page that never came; the error page, like the one of the sign-in callback, says what happened and offers the reload that fixes it.
+- Scope: desktop and mobile, `useInitializeApp.ts` and the locales of @contacts/common.

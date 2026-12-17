@@ -262,7 +262,8 @@
     "unknown": "Si è verificato un errore sconosciuto",
     "retry": "Riprova",
     "version": "Versione %{version}",
-    "loadUser": "Impossibile caricare le informazioni dell'utente"
+    "loadUser": "Impossibile caricare le informazioni dell'utente",
+    "signIn": "Impossibile effettuare l'accesso. Controlla la connessione e riprova."
   },
   "configError": {
     "title": "L’applicazione non è configurata correttamente",

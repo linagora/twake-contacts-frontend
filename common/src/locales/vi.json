@@ -262,7 +262,8 @@
     "unknown": "Có lỗi không xác định",
     "retry": "Thử lại",
     "version": "Phiên bản %{version}",
-    "loadUser": "Không thể tải thông tin người dùng"
+    "loadUser": "Không thể tải thông tin người dùng",
+    "signIn": "Không thể đăng nhập. Hãy kiểm tra kết nối của bạn và thử lại."
   },
   "configError": {
     "title": "Ứng dụng được cấu hình sai",
