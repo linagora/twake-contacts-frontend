@@ -235,6 +235,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the failure was invisible (an unhandled rejection) and the skeleton told the user to wait for a page that never came; the error page, like the one of the sign-in callback, says what happened and offers the reload that fixes it.
 - Scope: desktop and mobile, `useInitializeApp.ts` and the locales of @contacts/common.
 
+## 2026-12-15, [Product] The shared `contrast` theme opens the page in high contrast
+
+- Decision: refines the decision of 2026-11-27, "The theme comes from the account, the debug toggles store nothing". The `theme` of the `core` user configuration takes the values the Twake common settings write, `light`, `dark`, `auto` and `contrast`; `contrast` is applied as the twake-mui `contrast` scheme. Any other value still gives the light theme.
+- Decided by: Camille Moussu, in a Claude Code session on branch `fix/shared-contrast-theme`, 2026-12-15
+- Why: a user who picks the high contrast theme in the common settings must see it in Contacts too, as in the other Twake apps.
+- Scope: both, `SettingsSlice` and `themeSelectors` of @contacts/common.
+
 ## 2026-12-16, [UI] The Mail composer moves by an invisible handle over Mail's header
 
 - Decision: the dialog of the Twake Mail composer is `draggable` (twake-mui). On desktop, while Mail loads or shows, a `DialogDragHandle` lies over the title of Mail's own header, inside the iframe's area: transparent, nothing shows but the move cursor. It is placed with twake-css utility classes only, `u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3`: the last 48px (`u-right-xxl`, 3rem) stay free for Mail's close button, and its 48px height is a padding (`u-pt-3`) on the empty handle, since twake-css has no 3rem height (`u-h-2-half` is 40px, `u-h-3` 64px would cover the first field of the composer). While Mail loads, the same handle lies over the header of the composer skeleton, whose close button (32px, 8px from the right edge) stays free too. No handle on mobile (full screen) nor in the failed state, where the visible title moves the dialog.
