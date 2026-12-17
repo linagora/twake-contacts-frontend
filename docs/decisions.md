@@ -248,3 +248,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in a Claude Code session on branch `fix/shared-contrast-theme`, 2026-12-15
 - Why: a user who picks the high contrast theme in the common settings must see it in Contacts too, as in the other Twake apps.
 - Scope: both, `SettingsSlice` and `themeSelectors` of @contacts/common.
+
+## 2026-12-16, [UI] The Mail composer moves by an invisible handle over Mail's header
+
+- Decision: the dialog of the Twake Mail composer is `draggable` (twake-mui). On desktop, while Mail loads or shows, a `DialogDragHandle` lies over the title of Mail's own header, inside the iframe's area: transparent, nothing shows but the move cursor. It is placed with twake-css utility classes only, `u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3`: the last 48px (`u-right-xxl`, 3rem) stay free for Mail's close button, and its 48px height is a padding (`u-pt-3`) on the empty handle, since twake-css has no 3rem height (`u-h-2-half` is 40px, `u-h-3` 64px would cover the first field of the composer). While Mail loads, the same handle lies over the header of the composer skeleton, whose close button (32px, 8px from the right edge) stays free too. No handle on mobile (full screen) nor in the failed state, where the visible title moves the dialog.
+- Decided by: the designer (no visible bar, no implicit top edge, which could cover Mail's close button), handle placement by agent (session for linagora/twake-ui#298), to be confirmed by Camille Moussu
+- Why: the page never gets the pointer events of an iframe, and the visually hidden title of the dialog cannot be grabbed. Mail's header (`ComposeIntentPage` of twake-mail-frontend) is 8px of padding around a 40px close button, so 48px from the right edge and 48px high cover its title and leave the button clickable. The repo forbids `sx` and custom styles.
+- Scope: @contacts/common (`MailComposerDialog.tsx`).
+
+## 2026-12-16, [Tech] Twake Mail loads at the size of the dialog, under the skeleton
+
+- Decision: while Twake Mail loads, its frame is not hidden with `display: none` (`u-hide`) but laid out over the whole dialog (`u-pos-absolute u-top-0 u-left-0 u-w-100 u-h-100`), under the skeleton, which is positioned after it (`u-pos-relative`) and covers it, and `inert`, so that the keyboard cannot reach it. Once ready, it takes its place in the dialog; after a failure it is hidden.
+- Decided by: agent (session for linagora/twake-ui#298, live check of PR [#796](https://github.com/linagora/twake-contacts-frontend/pull/796)), to be confirmed by Camille Moussu
+- Why: Mail lays itself out for the width of its frame when it starts and keeps that layout. In a frame hidden with `display: none`, 0px wide, it drew its phone layout, without its header and its close button, under the skeleton that shows them; the drag handle then covered its recipients. twake-css has no `visibility: hidden` class.
+- Scope: both, `MailComposerDialog.tsx` of @contacts/common.

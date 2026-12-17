@@ -17,6 +17,22 @@ vi.mock('@common/config', async importOriginal => {
   const actual = await importOriginal<typeof import('@common/config')>()
   return { ...actual, config: Object.assign(mockConfig, actual.config) }
 })
+// null: the breakpoints of the test window (desktop)
+const mockIsMobile = vi.hoisted((): { value: boolean | null } => ({
+  value: null
+}))
+vi.mock('@linagora/twake-mui', async importOriginal => {
+  const actual = await importOriginal<typeof import('@linagora/twake-mui')>()
+  return {
+    ...actual,
+    useBreakpoints: (): ReturnType<typeof actual.useBreakpoints> => {
+      const breakpoints = actual.useBreakpoints()
+      return mockIsMobile.value === null
+        ? breakpoints
+        : { ...breakpoints, isMobile: mockIsMobile.value }
+    }
+  }
+})
 vi.mock('@common/utils/mailSpaUrl')
 vi.mock('@common/utils/sdkSession')
 vi.mock('./mailComposeIntent', async importOriginal => ({
@@ -114,6 +130,7 @@ describe('MailComposerProvider', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     started = []
+    mockIsMobile.value = null
     mockStartMailCompose()
     mockConfig.MAIL_SPA_URL = 'https://mail.example.com/mailto/?uri={target}'
   })
@@ -150,20 +167,32 @@ describe('MailComposerProvider', () => {
     // A skeleton of the composer shows while Twake Mail loads, hidden
     expect(screen.queryByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).toBe(null)
-    expect(screen.getByTestId('mail-composer-frame')).toHaveClass('u-hide')
+    // Laid out under the skeleton, at its width, out of reach of the keyboard
+    const frame = screen.getByTestId('mail-composer-frame')
+    expect(frame).not.toHaveClass('u-hide')
+    expect(frame).toHaveClass('u-pos-absolute')
+    expect(frame).toHaveAttribute('inert')
     const skeleton = screen.getByTestId('mail-composer-skeleton')
     expect(screen.getByRole('status')).toHaveTextContent('Opening Twake Mail…')
     expect(skeleton).toHaveTextContent('alice@example.com')
     expect(skeleton).toHaveTextContent('Subject')
     expect(skeleton).toHaveTextContent('Opening Twake Mail…')
+    // The dialog moves by Mail's header, over the frame
+    expect(screen.getByRole('dialog')).toContainElement(
+      screen.getByTestId('mail-composer-drag-handle')
+    )
 
     act(() => {
       events.onReadyToUse()
       events.onHideCross()
     })
-    expect(screen.getByTestId('mail-composer-frame')).not.toHaveClass('u-hide')
+    expect(frame).not.toHaveClass('u-pos-absolute')
+    expect(frame).not.toHaveAttribute('inert')
     expect(screen.queryByTestId('mail-composer-skeleton')).toBe(null)
     expect(screen.queryByRole('button', { name: 'Close' })).toBe(null)
+    expect(
+      screen.queryByTestId('mail-composer-drag-handle')
+    ).toBeInTheDocument()
 
     resolve({ status: 'sent' })
     await flush()
@@ -192,6 +221,8 @@ describe('MailComposerProvider', () => {
       screen.getByText('Twake Mail could not be opened here.')
     ).toBeInTheDocument()
     expect(stop).toHaveBeenCalled()
+    // Its visible title moves it: no handle over a frame that is gone
+    expect(screen.queryByTestId('mail-composer-drag-handle')).toBe(null)
     fireEvent.click(
       screen.getByRole('button', { name: 'Open Twake Mail in a new tab' })
     )
@@ -213,6 +244,17 @@ describe('MailComposerProvider', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
     )
+  })
+
+  it('lays no drag handle over Twake Mail on mobile', async () => {
+    mockIsMobile.value = true
+    await waitForApps(renderProvider([mailApp]))
+    const { events } = await openComposer()
+
+    act(() => events.onReadyToUse())
+
+    expect(screen.getByTestId('mail-composer-frame')).not.toHaveClass('u-hide')
+    expect(screen.queryByTestId('mail-composer-drag-handle')).toBe(null)
   })
 
   it('stops the intent when the user closes the dialog', async () => {

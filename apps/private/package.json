@@ -9,7 +9,7 @@
     "@linagora/twake-app-skeleton": "^2.1.0",
     "@linagora/twake-css": "^1.2.1",
     "@linagora/twake-icons": "^3.4.0",
-    "@linagora/twake-mui": "^23.2.0",
+    "@linagora/twake-mui": "^23.3.0",
     "@linagora/twake-oidc": "^1.4.2",
     "@linagora/twake-sdk": "^1.4.0",
     "@linagora/twake-utils": "^1.2.4",

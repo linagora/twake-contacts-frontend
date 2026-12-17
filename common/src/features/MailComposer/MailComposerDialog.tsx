@@ -9,6 +9,7 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
+  DialogDragHandle,
   DialogTitle,
   Typography,
   useBreakpoints
@@ -34,6 +35,12 @@ interface MailComposerDialogProps {
  * it hidden; ready: the composer of Twake Mail shows
  */
 type ComposerStatus = 'loading' | 'ready' | 'failed'
+
+const frameClassNames: Record<ComposerStatus, string> = {
+  loading: 'u-pos-absolute u-top-0 u-left-0 u-w-100 u-h-100',
+  ready: 'u-flex-auto',
+  failed: 'u-hide'
+}
 
 export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
   sdk,
@@ -100,10 +107,12 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
   }
 
   const isFailed = status === 'failed'
+  const isLoading = status === 'loading'
 
   return (
     <Dialog
       open
+      draggable
       onClose={handleCancel}
       // On desktop the composer is wider (800px) than tall (32rem), the height
       // capped to the window by MUI; on mobile it fills the screen
@@ -118,8 +127,19 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
       >
         {t('contacts.mailComposer.title')}
       </DialogTitle>
-      {status === 'loading' && (
-        <Box className="u-flex-auto u-ov-hidden">
+      {/* Mail lays itself out for the width of the frame when it starts:
+          hidden with display none, it would be 0px wide and draw its phone
+          layout, without its header. While it loads, the frame keeps the size
+          of the dialog under the skeleton, out of reach of the keyboard */}
+      <Box
+        ref={setContainer}
+        data-testid="mail-composer-frame"
+        aria-busy={isLoading}
+        inert={isLoading}
+        className={`u-flex u-ov-hidden ${frameClassNames[status]}`}
+      />
+      {isLoading && (
+        <Box className="u-pos-relative u-flex-auto u-ov-hidden">
           {/* The skeleton is hidden from assistive technologies: say it here */}
           <Typography role="status" className="u-visuallyhidden">
             {t('contacts.mailComposer.loading')}
@@ -159,12 +179,16 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
           </DialogActions>
         </>
       )}
-      <Box
-        ref={setContainer}
-        data-testid="mail-composer-frame"
-        aria-busy={status === 'loading'}
-        className={`u-flex u-flex-auto u-ov-hidden${status === 'ready' ? '' : ' u-hide'}`}
-      />
+      {/* The page gets no pointer events from the frame: an invisible handle
+          over the title of Mail's header moves the dialog, leaving Mail's
+          close button (the last 48px) free. Its height is a padding: twake-css
+          has no 3rem height */}
+      {!isMobile && !isFailed && (
+        <DialogDragHandle
+          data-testid="mail-composer-drag-handle"
+          className="u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3"
+        />
+      )}
     </Dialog>
   )
 }
