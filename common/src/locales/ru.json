@@ -1,4 +1,14 @@
 {
+  "chatIntent": {
+    "moreMinimized": "Показать ещё %{count} свёрнутых чатов",
+    "restore": "Развернуть чат с %{contact}",
+    "openWith": "Чат с %{contact}",
+    "callSetup": "Настройка звонка",
+    "title": "Twake Chat",
+    "loading": "Открытие Twake Chat…",
+    "unavailable": "Не удалось открыть Twake Chat здесь.",
+    "openInNewTab": "Открыть Twake Chat в новой вкладке"
+  },
   "contacts": {
     "moveContact": {
       "success": "«%{name}» перемещён в «%{book}»",

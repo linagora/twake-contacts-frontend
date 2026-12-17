@@ -1,4 +1,14 @@
 {
+  "chatIntent": {
+    "moreMinimized": "Hiện thêm %{count} cuộc trò chuyện đã thu nhỏ",
+    "restore": "Khôi phục cuộc trò chuyện với %{contact}",
+    "openWith": "Trò chuyện với %{contact}",
+    "callSetup": "Thiết lập cuộc gọi",
+    "title": "Twake Chat",
+    "loading": "Đang mở Twake Chat…",
+    "unavailable": "Không thể mở Twake Chat tại đây.",
+    "openInNewTab": "Mở Twake Chat trong thẻ mới"
+  },
   "contacts": {
     "moveContact": {
       "success": "Đã chuyển “%{name}” sang %{book}",
