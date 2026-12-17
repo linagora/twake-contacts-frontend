@@ -5,16 +5,12 @@ import { prefersMoreContrast } from './systemContrast'
 
 export type ThemeMode = 'light' | 'dark'
 
-/** The `theme` of the `core` user configuration, shared by the Twake apps */
-export type ThemeSetting = ThemeMode | 'auto'
-
-export const isThemeSetting = (value: unknown): value is ThemeSetting =>
-  value === 'light' || value === 'dark' || value === 'auto'
-
-/** The twake-mui schemes: the shared themes, and the high contrast */
 export const THEME_CHOICES = ['light', 'dark', 'auto', 'contrast'] as const
 
 export type ThemeChoice = (typeof THEME_CHOICES)[number]
+
+export const isThemeChoice = (value: unknown): value is ThemeChoice =>
+  THEME_CHOICES.some(choice => choice === value)
 
 export interface SettingsState {
   language: string

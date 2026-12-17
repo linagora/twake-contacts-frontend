@@ -234,3 +234,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (session for [#788](https://github.com/linagora/twake-contacts-frontend/issues/788), its recommended option 1), to be confirmed by chibenwa
 - Why: the failure was invisible (an unhandled rejection) and the skeleton told the user to wait for a page that never came; the error page, like the one of the sign-in callback, says what happened and offers the reload that fixes it.
 - Scope: desktop and mobile, `useInitializeApp.ts` and the locales of @contacts/common.
+
+## 2026-12-15, [Product] The shared `contrast` theme opens the page in high contrast
+
+- Decision: refines the decision of 2026-11-27, "The theme comes from the account, the debug toggles store nothing". The `theme` of the `core` user configuration takes the values the Twake common settings write, `light`, `dark`, `auto` and `contrast`; `contrast` is applied as the twake-mui `contrast` scheme. Any other value still gives the light theme.
+- Decided by: Camille Moussu, in a Claude Code session on branch `fix/shared-contrast-theme`, 2026-12-15
+- Why: a user who picks the high contrast theme in the common settings must see it in Contacts too, as in the other Twake apps.
+- Scope: both, `SettingsSlice` and `themeSelectors` of @contacts/common.
