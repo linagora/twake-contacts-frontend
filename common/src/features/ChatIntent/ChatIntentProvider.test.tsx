@@ -27,6 +27,9 @@ const extraEmails = ['third', 'fourth', 'fifth', 'sixth'].map(
 const fallbackUrl = 'https://legacy-chat.example.com'
 const serviceOrigin = 'https://chat.example.com'
 const intentId = 'chat-1'
+const chatApps = [
+  { intents: [{ action: 'OPEN', type: ['io.cozy.chat.conversations'] }] }
+]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -69,7 +72,8 @@ function renderChat(canSignIn = true): ReturnType<typeof vi.fn> {
     })
   })
   vi.mocked(ensureSdkSignedIn).mockResolvedValue({
-    fetchJSON
+    fetchJSON,
+    getAllApps: vi.fn().mockResolvedValue(chatApps)
   } as unknown as Sdk)
   const store = setupStore({
     user: {
@@ -119,7 +123,6 @@ function send(
 
 it('opens the Chat service, passes the contact email and closes with the room', async () => {
   const fetchJSON = renderChat()
-  expect(ensureSdkSignedIn).not.toHaveBeenCalled()
   const permissionsAtInsertion: string[] = []
   const originalAppendChild: <T extends Node>(node: T) => T = Reflect.get(
     Node.prototype,
@@ -241,6 +244,7 @@ it('keeps two expanded chats, stacks three avatars, and restores an overflow cha
   const fetchJSON = renderChat()
   const labels = ['chat', 'second chat', ...extraEmails]
   const frames: HTMLIFrameElement[] = []
+  await screen.findByRole('button', { name: 'chat' })
   for (const label of labels) {
     fireEvent.click(screen.getByRole('button', { name: label }))
     await waitFor(() =>

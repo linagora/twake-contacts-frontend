@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -13,6 +13,7 @@ import { ContactQuickActions } from './ContactQuickActions'
 
 import { ChatIntentProvider } from '@common/features/ChatIntent/ChatIntentProvider'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
+import type { Sdk } from '@linagora/twake-sdk'
 
 const createCalendarEvent = vi.hoisted(() => vi.fn())
 vi.mock('./CalendarEventIntent', () => ({
@@ -89,6 +90,13 @@ const renderQuickActions = (
 describe('ContactQuickActions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(ensureSdkSignedIn).mockResolvedValue({
+      getAllApps: vi
+        .fn()
+        .mockResolvedValue([
+          { intents: [{ action: 'OPEN', type: 'io.cozy.chat.conversations' }] }
+        ])
+    } as unknown as Sdk)
     mockUseBreakpoints.mockReturnValue({
       isMobile: false,
       isTablet: false,
@@ -169,6 +177,9 @@ describe('ContactQuickActions', () => {
       'twake.app',
       true
     )
+    await waitFor(() =>
+      expect(screen.getByTestId('contact-chat-button')).toBeEnabled()
+    )
     fireEvent.click(screen.getByTestId('contact-chat-button'))
     await screen.findByRole('region', { name: 'Chat with Alice Roche' })
     expect(create).toHaveBeenCalledWith('OPEN', 'io.cozy.chat.conversations', {
@@ -181,14 +192,15 @@ describe('ContactQuickActions', () => {
     expect(stop).toHaveBeenCalledOnce()
   })
 
-  it('reports a failed sign-in without opening another tab', async () => {
+  it('keeps the Twake Chat link off the platform', async () => {
     vi.mocked(ensureSdkSignedIn).mockRejectedValueOnce(new Error())
     renderQuickActions(defaultContact, 'twake.app', true)
+    await waitFor(() => expect(ensureSdkSignedIn).toHaveBeenCalled())
     fireEvent.click(screen.getByTestId('contact-chat-button'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      en.chatIntent.unavailable
-    )
-    expect(openChat).not.toHaveBeenCalled()
+    expect(openChat).toHaveBeenCalledWith('@alice:matrix.org', {
+      workplaceFqdn: 'twake.app'
+    })
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
   it('calls openChat when chat button is clicked', () => {

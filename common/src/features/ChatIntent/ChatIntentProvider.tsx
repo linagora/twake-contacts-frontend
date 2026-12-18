@@ -1,5 +1,4 @@
 import { useAppSelector } from '@common/app/hooks'
-import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
 import { config } from '@common/config'
 import { resolveChatSpaUrl } from '@linagora/twake-utils'
 import {
@@ -14,6 +13,7 @@ import {
 import { ChatDock } from './ChatDock'
 import { expandChat, minimizeChat, openChat } from './chatDockState'
 import type { DockedChat } from './types'
+import { useChatIntentAvailability } from './useChatIntentAvailability'
 
 function scrollToChat(container: HTMLDivElement | null, email: string): void {
   if (!container) return
@@ -63,8 +63,7 @@ export function ChatIntentProvider({
 }: {
   children: ReactNode
 }): ReactElement {
-  const platform = useAppSelector(selectPlatformURL)
-  const token = useAppSelector(state => state.user.tokens?.id_token)
+  const isAvailable = useChatIntentAvailability()
   const [chats, setChats] = useState<DockedChat[]>([])
   const dockRef = useRef<HTMLDivElement>(null)
   const close = useCallback((email: string) => {
@@ -87,7 +86,7 @@ export function ChatIntentProvider({
   )
 
   return (
-    <ChatIntentContext.Provider value={platform && token ? open : null}>
+    <ChatIntentContext.Provider value={isAvailable ? open : null}>
       <ChatDockOpen.Provider value={chats.length > 0}>
         {children}
       </ChatDockOpen.Provider>
