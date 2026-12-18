@@ -29,6 +29,8 @@ export default defineConfig({
     alias: [
       { find: '@/common', replacement: fromRoot('common/src') },
       { find: '@common', replacement: fromRoot('common/src') },
+      // the intents page reuses the form of the app (apps/intents)
+      { find: '@private', replacement: fromRoot('apps/private/src') },
       { find: '@', replacement: fromRoot('apps/private/src') }
     ],
     dedupe: [

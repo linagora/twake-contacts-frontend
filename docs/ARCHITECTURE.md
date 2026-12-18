@@ -13,6 +13,7 @@ updates this page in the same pull request.
 | Path | Holds |
 |------|-------|
 | [`apps/private/src`](../apps/private/src) | The application: routes ([`AppRoutes.tsx`](../apps/private/src/AppRoutes.tsx)), pages, dialogs, components |
+| [`apps/intents/src`](../apps/intents/src) | The intents page (`/intents`), its own bundle: the cozy-stack intents Contacts serves, reusing the form of `apps/private` ([`intents.md`](intents.md)) |
 | [`common/src/app`](../common/src/app) | Redux store and typed hooks (`useAppDispatch`, `useAppSelector`) |
 | [`common/src/features/*/…Slice.ts`](../common/src/features) | State, reducers and the thunks exposed to the UI |
 | [`common/src/features/*/services`](../common/src/features/Contacts/services) | The thunks: one async operation each, applying its result to the state |

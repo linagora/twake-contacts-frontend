@@ -17,7 +17,12 @@ export default defineConfig({
   server: {
     port: 5000,
     historyApiFallback: true,
-    publicDir: [{ name: '../../public' }]
+    publicDir: [{ name: '../../public' }],
+    // The intents page, its own app (apps/intents, `npm run start:intents`),
+    // on the origin of Contacts as nginx.conf serves it
+    proxy: {
+      '/intents': 'http://localhost:5002'
+    }
   },
   source: {
     entry: {

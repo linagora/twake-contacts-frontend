@@ -304,5 +304,35 @@
   },
   "websocket": {
     "error": "Произошла ошибка в обновлениях в реальном времени: %{error}"
+  },
+  "intents": {
+    "unavailable": {
+      "title": "Twake Contacts здесь недоступен",
+      "description": "Откройте Twake Contacts, чтобы создать контакт."
+    },
+    "forbidden": {
+      "title": "Twake Contacts не настроен для этого",
+      "description": "Ваша платформа пока не позволяет Twake Contacts создавать контакты для других приложений."
+    },
+    "untrustedFrame": {
+      "title": "Этой странице нельзя доверять",
+      "description": "Twake Contacts открывается только внутри приложений вашего Workplace."
+    },
+    "failed": {
+      "title": "Не удалось открыть Twake Contacts",
+      "description": "Закройте это окно и повторите попытку."
+    },
+    "sessionExpired": {
+      "title": "Ваш сеанс завершён",
+      "description": "Откройте Twake Contacts, чтобы войти снова, затем повторите попытку."
+    },
+    "unsupported": {
+      "title": "Twake Contacts не может этого сделать",
+      "description": "Это приложение запросило у Twake Contacts действие, которое он не поддерживает."
+    },
+    "invalidData": {
+      "title": "Не удаётся создать контакт",
+      "description": "Адрес электронной почты, отправленный приложением, недействителен."
+    }
   }
 }

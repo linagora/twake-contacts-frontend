@@ -304,5 +304,35 @@
   },
   "websocket": {
     "error": "Đã xảy ra sự cố với cập nhật thời gian thực: %{error}"
+  },
+  "intents": {
+    "unavailable": {
+      "title": "Twake Contacts không khả dụng ở đây",
+      "description": "Mở Twake Contacts để tạo liên hệ."
+    },
+    "forbidden": {
+      "title": "Twake Contacts chưa được thiết lập cho việc này",
+      "description": "Nền tảng của bạn chưa cho phép Twake Contacts tạo liên hệ cho các ứng dụng khác."
+    },
+    "untrustedFrame": {
+      "title": "Không thể tin cậy trang này",
+      "description": "Twake Contacts chỉ mở bên trong các ứng dụng của Workplace của bạn."
+    },
+    "failed": {
+      "title": "Không thể mở Twake Contacts",
+      "description": "Đóng cửa sổ này và thử lại."
+    },
+    "sessionExpired": {
+      "title": "Phiên của bạn đã kết thúc",
+      "description": "Mở Twake Contacts để đăng nhập lại, rồi thử lại."
+    },
+    "unsupported": {
+      "title": "Twake Contacts không thể làm việc này",
+      "description": "Ứng dụng này đã yêu cầu Twake Contacts một việc mà nó không hỗ trợ."
+    },
+    "invalidData": {
+      "title": "Không thể tạo liên hệ",
+      "description": "Địa chỉ email do ứng dụng gửi không hợp lệ."
+    }
   }
 }

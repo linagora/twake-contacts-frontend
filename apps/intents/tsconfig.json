@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "types": ["vitest/globals", "node", "@testing-library/jest-dom/vitest"],
+    "paths": {
+      "@common/*": ["../../common/src/*"],
+      "@private/*": ["../private/src/*"]
+    }
+  },
+  "include": ["src", "../../common/**/**.d.ts"],
+  "references": [{ "path": "../../common" }, { "path": "../private" }]
+}

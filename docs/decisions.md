@@ -269,3 +269,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
 - Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
 - Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
+
+## 2026-12-16, [Product] Other apps create a contact from an e-mail address through the intent `CREATE io.cozy.contacts`
+
+- Decision: Twake Contacts serves the cozy-stack intent `CREATE io.cozy.contacts`, called by Twake Mail and Twake Calendar with `{ email, name? }`. The frame shows the whole new contact form of Contacts, opened with the address and the name, in the default address book. The form does not warn of a contact that has the address already: the client gets the saved contact with the addresses another contact had already (`duplicateEmails`), and warns in a snackbar with a link to the new contact. Cancelled, the client gets `null` (contract in `docs/intents.md`).
+- Decided by: Camille Moussu, in a Claude Code session, 2026-12-16 (form and layout chosen among the options laid out), and on 2026-12-17 for the duplicates, on [linagora/twake-contacts-frontend#798](https://github.com/linagora/twake-contacts-frontend/pull/798)
+- Why: creating a contact from a mail or an event attendee should not require leaving the app and typing the address again; one form to maintain. The warning comes after the creation, in the app the user is in, which also keeps the frame from telling the caller what the user's contacts hold before they save.
+- Scope: both, `apps/intents` and `ContactForm` of @contacts/private.
+
+## 2026-12-16, [Architecture] The intents page is its own bundle, `apps/intents`, served under `/intents`
+
+- Decision: the intents Contacts serves live in `apps/intents`, a bundle of their own that the image copies under `/intents` (with `/intents/callback` as its OIDC redirect URI), as in Twake Calendar, rather than a route of `apps/private`. It reuses the form of `apps/private` through the `@private` alias. `/intents` takes its `frame-ancestors` from `INTENT_FRAME_ANCESTORS` (default `*`), the rest of the app keeps `FRAME_ANCESTORS`.
+- Decided by: Camille Moussu, in a Claude Code session, 2026-12-16
+- Why: the frame loads neither the Twake bar nor the whole app, and Contacts and Calendar serve their intents the same way.
+- Scope: both, `apps/intents`, `apps/private/Dockerfile`, `nginx.conf`.
+
+## 2026-12-16, [UI] The new contact form of the intent is laid out as a dialog of twake-mui, as wide as its fields
+
+- Decision: in the frame of the intent `CREATE io.cozy.contacts`, the new contact form is laid out with the dialog parts of twake-mui: the title "Create contact" and the close button of a dialog, instead of Cancel, and Save in the actions at the bottom. Its fields fill the width of the frame, which is as high as the form. The pages of Contacts keep Back and Save at the top.
+- Decided by: Camille Moussu, in a Claude Code session, 2026-12-16 and 2026-12-17, on [linagora/twake-contacts-frontend#798](https://github.com/linagora/twake-contacts-frontend/pull/798)
+- Why: shown in another app's dialog, the form reads as the other dialogs of Twake, with no blank space around it.
+- Scope: both, `ContactForm` of @contacts/private (with `onCancel`), `apps/intents`.

@@ -304,5 +304,35 @@
   },
   "websocket": {
     "error": "Se ha producido un problema con las actualizaciones en tiempo real: %{error}"
+  },
+  "intents": {
+    "unavailable": {
+      "title": "Twake Contacts no está disponible aquí",
+      "description": "Abra Twake Contacts para crear el contacto."
+    },
+    "forbidden": {
+      "title": "Twake Contacts no está configurado para esto",
+      "description": "Su plataforma aún no permite que Twake Contacts cree contactos para otras aplicaciones."
+    },
+    "untrustedFrame": {
+      "title": "No se puede confiar en esta página",
+      "description": "Twake Contacts solo se abre dentro de las aplicaciones de su Workplace."
+    },
+    "failed": {
+      "title": "Twake Contacts no se pudo abrir",
+      "description": "Cierre esta ventana e inténtelo de nuevo."
+    },
+    "sessionExpired": {
+      "title": "Su sesión ha finalizado",
+      "description": "Abra Twake Contacts para iniciar sesión de nuevo y vuelva a intentarlo."
+    },
+    "unsupported": {
+      "title": "Twake Contacts no puede hacer esto",
+      "description": "Esta aplicación pidió a Twake Contacts algo que no hace."
+    },
+    "invalidData": {
+      "title": "No se puede crear el contacto",
+      "description": "La dirección de correo enviada por la aplicación no es válida."
+    }
   }
 }
