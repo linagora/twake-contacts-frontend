@@ -65,6 +65,7 @@ function ContactDisplayNameCell({
     state => state.user.userData?.workplaceFqdn
   )
   const [popoverKey, setPopoverKey] = useState(0)
+  const [focusTrigger, setFocusTrigger] = useState(false)
   const firstEmail = contact.emails[0]?.value
   const chatTarget = contact.socialProfiles?.find(
     p => p.type?.toLowerCase() === 'matrix'
@@ -90,6 +91,7 @@ function ContactDisplayNameCell({
   return (
     <ContactNamePopover
       key={popoverKey}
+      focusTriggerOnMount={focusTrigger}
       name={contact.displayName}
       email={firstEmail ?? ''}
     >
@@ -112,6 +114,11 @@ function ContactDisplayNameCell({
             intent
               ? () => {
                   intent()
+                  // Recreating the popover closes it: the focus goes back to
+                  // the name when it was in the popover, as on Escape
+                  setFocusTrigger(
+                    document.activeElement?.closest('.MuiPopover-root') != null
+                  )
                   setPopoverKey(key => key + 1)
                 }
               : undefined
