@@ -5,16 +5,16 @@ import type { Sdk } from '@linagora/twake-sdk'
 import {
   Box,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogDragHandle,
   DialogTitle,
+  DockedDialog,
   Typography,
   useBreakpoints
 } from '@linagora/twake-mui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import {
   computeMailComposeOutcome,
@@ -50,6 +50,7 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
 }) => {
   const { t } = useI18n()
   const { isMobile } = useBreakpoints()
+  const titleId = useId()
   // The dialog mounts its content after its first render: wait for the node
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [status, setStatus] = useState<ComposerStatus>('loading')
@@ -109,20 +110,21 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
   const isFailed = status === 'failed'
   const isLoading = status === 'loading'
 
+  // Beside the contacts, which stay usable: only its own close buttons close
+  // it, Mail's saving the draft
   return (
-    <Dialog
+    <DockedDialog
       open
       draggable
-      onClose={handleCancel}
+      aria-labelledby={titleId}
       // On desktop the composer is wider (800px) than tall (32rem), the height
-      // capped to the window by MUI; on mobile it fills the screen
+      // capped to the window; on mobile it fills the screen
       size={isFailed ? 'medium' : 'large'}
       fullScreen={isMobile && !isFailed}
-      slotProps={{
-        paper: { className: isFailed || isMobile ? '' : 'u-h-6' }
-      }}
+      className={isFailed || isMobile ? undefined : 'u-h-6'}
     >
       <DialogTitle
+        id={titleId}
         className={isFailed ? 'dialogTitleWithClose' : 'u-visuallyhidden'}
       >
         {t('contacts.mailComposer.title')}
@@ -189,6 +191,6 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
           className="u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3"
         />
       )}
-    </Dialog>
+    </DockedDialog>
   )
 }
