@@ -1,3 +1,4 @@
+import { ChatIntentProvider } from '@common/features/ChatIntent/ChatIntentProvider'
 import { config } from '@common/config'
 import { useAppSelector } from '@common/app/hooks'
 import { Error as ErrorPage } from '@common/components/Error/Error'
@@ -66,11 +67,14 @@ export default function App(): React.JSX.Element {
             <Box className="u-flex-auto u-ov-hidden">
               <Suspense fallback={<Loading />}>
                 <WebSocketGate />
-                <MailComposerProvider>
-                  <Router>
-                    <AppRoutes />
-                  </Router>
-                </MailComposerProvider>
+                {/* Outside the composer, which docks beside the open chats */}
+                <ChatIntentProvider>
+                  <MailComposerProvider>
+                    <Router>
+                      <AppRoutes />
+                    </Router>
+                  </MailComposerProvider>
+                </ChatIntentProvider>
               </Suspense>
               {appLoading && <Loading />}
             </Box>

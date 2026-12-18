@@ -1,4 +1,14 @@
 {
+  "chatIntent": {
+    "moreMinimized": "Mostra altre %{count} chat ridotte",
+    "restore": "Ripristina la chat con %{contact}",
+    "openWith": "Chat con %{contact}",
+    "callSetup": "Configurazione chiamata",
+    "title": "Twake Chat",
+    "loading": "Apertura di Twake Chat…",
+    "unavailable": "Impossibile aprire Twake Chat qui.",
+    "openInNewTab": "Apri Twake Chat in una nuova scheda"
+  },
   "contacts": {
     "moveContact": {
       "success": "“%{name}” spostato in %{book}",

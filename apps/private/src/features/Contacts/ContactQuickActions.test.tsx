@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
@@ -11,10 +11,25 @@ import { openChat } from '@common/utils/chatSpaUrl'
 import { openMailComposer } from '@common/utils/mailSpaUrl'
 import { ContactQuickActions } from './ContactQuickActions'
 
+import { ChatIntentProvider } from '@common/features/ChatIntent/ChatIntentProvider'
+import { ensureSdkSignedIn } from '@common/utils/sdkSession'
+import type { Sdk } from '@linagora/twake-sdk'
+
 const createCalendarEvent = vi.hoisted(() => vi.fn())
 vi.mock('./CalendarEventIntent', () => ({
   useCreateCalendarEvent: () => createCalendarEvent
 }))
+const { create, start, stop } = vi.hoisted(() => ({
+  create: vi.fn(),
+  start: vi.fn(),
+  stop: vi.fn()
+}))
+vi.mock('cozy-interapp', () => ({
+  Intents: class {
+    create = create
+  }
+}))
+vi.mock('@common/utils/sdkSession')
 vi.mock('@common/utils/chatSpaUrl')
 vi.mock('@common/utils/mailSpaUrl')
 
@@ -47,14 +62,13 @@ const defaultContact: Contact = {
 
 const renderQuickActions = (
   contact: Contact = defaultContact,
-  workplaceFqdn = 'twake.app'
+  workplaceFqdn = 'twake.app',
+  authenticated = false
 ): void => {
   const store = setupStore({
     user: {
-      userData: {
-        openpaasId: 'u1',
-        workplaceFqdn
-      }
+      tokens: authenticated ? { id_token: 'token' } : undefined,
+      userData: { email: 'me@example.com', openpaasId: 'u1', workplaceFqdn }
     } as UserState
   })
 
@@ -63,7 +77,9 @@ const renderQuickActions = (
       <TwakeMuiThemeProvider>
         <I18n dictRequire={() => en} lang="en">
           <MemoryRouter>
-            <ContactQuickActions contact={contact} />
+            <ChatIntentProvider>
+              <ContactQuickActions contact={contact} />
+            </ChatIntentProvider>
           </MemoryRouter>
         </I18n>
       </TwakeMuiThemeProvider>
@@ -74,6 +90,13 @@ const renderQuickActions = (
 describe('ContactQuickActions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(ensureSdkSignedIn).mockResolvedValue({
+      getAllApps: vi
+        .fn()
+        .mockResolvedValue([
+          { intents: [{ action: 'OPEN', type: 'io.cozy.chat.conversations' }] }
+        ])
+    } as unknown as Sdk)
     mockUseBreakpoints.mockReturnValue({
       isMobile: false,
       isTablet: false,
@@ -144,6 +167,40 @@ describe('ContactQuickActions', () => {
     expect(openMailComposer).toHaveBeenCalledWith('alice@example.com', {
       workplaceFqdn: 'twake.app'
     })
+  })
+
+  it('opens an email-only contact and stops the intent on close', async () => {
+    create.mockReturnValue({ start })
+    start.mockReturnValue(Object.assign(new Promise(() => {}), { stop }))
+    renderQuickActions(
+      { ...defaultContact, socialProfiles: [] },
+      'twake.app',
+      true
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('contact-chat-button')).toBeEnabled()
+    )
+    fireEvent.click(screen.getByTestId('contact-chat-button'))
+    await screen.findByRole('region', { name: 'Chat with Alice Roche' })
+    expect(create).toHaveBeenCalledWith('OPEN', 'io.cozy.chat.conversations', {
+      email: 'alice@example.com',
+      chatDock: true
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: en.contacts.form.close })
+    )
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the Twake Chat link off the platform', async () => {
+    vi.mocked(ensureSdkSignedIn).mockRejectedValueOnce(new Error())
+    renderQuickActions(defaultContact, 'twake.app', true)
+    await waitFor(() => expect(ensureSdkSignedIn).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('contact-chat-button'))
+    expect(openChat).toHaveBeenCalledWith('@alice:matrix.org', {
+      workplaceFqdn: 'twake.app'
+    })
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
   it('calls openChat when chat button is clicked', () => {

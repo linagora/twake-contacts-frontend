@@ -15,6 +15,7 @@ import frLocale from '@common/locales/fr.json'
 import itLocale from '@common/locales/it.json'
 import ruLocale from '@common/locales/ru.json'
 import viLocale from '@common/locales/vi.json'
+import { ChatIntentContext } from '@common/features/ChatIntent/ChatIntentProvider'
 import { ContactCell } from './ContactCell'
 
 const createCalendarEvent = vi.hoisted(() => vi.fn())
@@ -49,7 +50,10 @@ const row = {
 
 const column = { id: 'contact.displayName' } as VirtualizedTableColumn
 
-const renderCell = (lang: keyof typeof locales): void => {
+const renderCell = (
+  lang: keyof typeof locales,
+  openChat: React.ContextType<typeof ChatIntentContext> = null
+): void => {
   const store = setupStore({
     user: { userData: { openpaasId: 'u1' } } as UserState
   })
@@ -57,7 +61,9 @@ const renderCell = (lang: keyof typeof locales): void => {
     <Provider store={store}>
       <TwakeMuiThemeProvider>
         <I18n dictRequire={() => locales[lang]} lang={lang}>
-          <ContactCell row={row} column={column} />
+          <ChatIntentContext.Provider value={openChat}>
+            <ContactCell row={row} column={column} />
+          </ChatIntentContext.Provider>
         </I18n>
       </TwakeMuiThemeProvider>
     </Provider>
@@ -253,6 +259,25 @@ describe('ContactCell', () => {
         vi.advanceTimersByTime(1000)
       })
 
+      expect(sendMailLink()).not.toBeInTheDocument()
+      expect(nameButton()).toHaveFocus()
+    })
+
+    it('gives the focus back to the name after opening the chat from the keyboard', () => {
+      const openChat = vi.fn()
+      renderCell('en', openChat)
+      openWithKeyboard()
+      const chat = screen.getByRole('button', {
+        name: enLocale.contacts.menu.openChat
+      })
+
+      chat.focus()
+      fireEvent.click(chat)
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+
+      expect(openChat).toHaveBeenCalled()
       expect(sendMailLink()).not.toBeInTheDocument()
       expect(nameButton()).toHaveFocus()
     })
