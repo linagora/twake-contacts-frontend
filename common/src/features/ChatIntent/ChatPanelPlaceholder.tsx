@@ -62,7 +62,7 @@ export function ChatPanelPlaceholder({
   onClose: () => void
   onRestore: () => void
 }): ReactElement {
-  const { t } = useI18n()
+  const name = request.conversationName || request.email
   return (
     <>
       <ChatPanelCloseButton
@@ -70,50 +70,82 @@ export function ChatPanelPlaceholder({
         status={status}
         onClose={onClose}
       />
-      {!isMinimized && status === 'loading' && (
+      {isMinimized ? (
+        status !== 'ready' && (
+          <MinimizedChatAvatar name={name} onRestore={onRestore} />
+        )
+      ) : (
         <>
-          <Typography role="status" className="u-visuallyhidden">
-            {t('chatIntent.loading')}
-          </Typography>
-          <ChatConversationSkeleton
-            conversationName={request.conversationName || request.email}
-            data-testid="chat-conversation-skeleton"
-          />
+          {status === 'loading' && <ChatPanelLoading name={name} />}
+          {status === 'failed' && (
+            <ChatPanelFailure fallbackUrl={request.fallbackUrl} />
+          )}
         </>
       )}
-      {!isMinimized && status === 'failed' && (
-        <Box className="u-p-1" role="alert">
-          <Typography>{t('chatIntent.unavailable')}</Typography>
-          {request.fallbackUrl && (
-            <Button
-              component="a"
-              href={request.fallbackUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t('chatIntent.openInNewTab')}
-            </Button>
-          )}
-        </Box>
-      )}
-      {isMinimized && status !== 'ready' && (
+    </>
+  )
+}
+
+function ChatPanelLoading({ name }: { name: string }): ReactElement {
+  const { t } = useI18n()
+  return (
+    <>
+      <Typography role="status" className="u-visuallyhidden">
+        {t('chatIntent.loading')}
+      </Typography>
+      <ChatConversationSkeleton
+        conversationName={name}
+        data-testid="chat-conversation-skeleton"
+      />
+    </>
+  )
+}
+
+function ChatPanelFailure({
+  fallbackUrl
+}: {
+  fallbackUrl: string | null
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <Box className="u-p-1" role="alert">
+      <Typography>{t('chatIntent.unavailable')}</Typography>
+      {fallbackUrl && (
         <Button
-          aria-label={t('chatIntent.restore', {
-            contact: request.conversationName || request.email
-          })}
-          onClick={() => onRestore()}
-          variant="contained"
-          sx={{
-            minWidth: 0,
-            width: '100%',
-            height: '100%',
-            borderRadius: '50%'
-          }}
+          component="a"
+          href={fallbackUrl}
+          target="_blank"
+          rel="noopener noreferrer"
         >
-          {(request.conversationName || request.email).charAt(0).toUpperCase()}
+          {t('chatIntent.openInNewTab')}
         </Button>
       )}
-    </>
+    </Box>
+  )
+}
+
+function MinimizedChatAvatar({
+  name,
+  onRestore
+}: {
+  name: string
+  onRestore: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <Button
+      aria-label={t('chatIntent.restore', { contact: name })}
+      onClick={() => onRestore()}
+      variant="contained"
+      sx={{
+        minWidth: 0,
+        width: '100%',
+        height: '100%',
+        borderRadius: '50%'
+      }}
+    >
+      {name.charAt(0).toUpperCase()}
+    </Button>
   )
 }
 
