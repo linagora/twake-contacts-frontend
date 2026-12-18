@@ -276,3 +276,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: user request, matching `linagora/twake-calendar-frontend#2328`.
 - Why: Twake Chat can resolve an email through its directory even when the contact has no Matrix profile, and users can keep browsing Contacts while chatting with one or more contacts with the same docked experience as Twake Calendar.
 - Scope: both, `common/src/features/ChatIntent/*` of @contacts/common and private Contacts quick actions, contact menus and name popovers of @contacts/private.
+
+## 2026-12-18, [UX] The Chat dock opens only on the platform, beside the Mail composer
+
+- Decision: Open chat docks the conversation only when an app of the workplace serves `OPEN io.cozy.chat.conversations` (the SDK signs in and reads the installed apps, as the Mail composer does for `CREATE io.cozy.mails`). Elsewhere it stays the link to Twake Chat. When chats are open, the Mail composer docks at their left instead of over them; on mobile it still fills the screen. `ChatIntentProvider` now wraps `MailComposerProvider` so the composer reads the width of the dock.
+- Decided by: Camille Moussu (front-end developer), 2026-12-18, as in Twake Calendar
+- Why: off the platform no Chat serves the intent, so the dock could only fail; both docks sat at the bottom right and the composer hid the conversations.
+- Scope: `useChatIntentAvailability`, `ChatIntentProvider` (`ChatDockInset`), `ChatDock`, `MailComposerDialog` of @contacts/common, `App.tsx` of @contacts/private. Updates the two decisions above. Twake Calendar has the same decision.

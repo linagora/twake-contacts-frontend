@@ -67,13 +67,14 @@ export default function App(): React.JSX.Element {
             <Box className="u-flex-auto u-ov-hidden">
               <Suspense fallback={<Loading />}>
                 <WebSocketGate />
-                <MailComposerProvider>
-                  <Router>
-                    <ChatIntentProvider>
+                {/* Outside the composer, which docks beside the open chats */}
+                <ChatIntentProvider>
+                  <MailComposerProvider>
+                    <Router>
                       <AppRoutes />
-                    </ChatIntentProvider>
-                  </Router>
-                </MailComposerProvider>
+                    </Router>
+                  </MailComposerProvider>
+                </ChatIntentProvider>
               </Suspense>
               {appLoading && <Loading />}
             </Box>
