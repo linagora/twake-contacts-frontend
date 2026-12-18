@@ -8,8 +8,10 @@
   ],
   "scripts": {
     "start:private": "npm run start -w @contacts/private",
-    "build": "npm run build:private",
+    "start:intents": "npm run start -w @contacts/intents",
+    "build": "npm run build:private && npm run build:intents",
     "build:private": "npm run build -w @contacts/private",
+    "build:intents": "npm run build -w @contacts/intents",
     "serve:private": "npx serve -s apps/private/dist -l 5000",
     "test": "vitest run",
     "lint": "rs lint --max-warnings 0 apps common",

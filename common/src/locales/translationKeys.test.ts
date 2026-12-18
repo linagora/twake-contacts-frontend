@@ -5,7 +5,11 @@ import en from './en.json'
 import { flattenDictionary } from './localeUtils'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
-const SOURCE_DIRECTORIES = ['apps/private/src', 'common/src']
+const SOURCE_DIRECTORIES = [
+  'apps/private/src',
+  'apps/intents/src',
+  'common/src'
+]
 const isProductionSource = (file: string): boolean =>
   ['.ts', '.tsx'].includes(path.extname(file)) &&
   !file.match(/\.(test|d)\.tsx?$/)

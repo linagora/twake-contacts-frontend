@@ -48,6 +48,7 @@ build is published as `linagora/twake-contacts-web:sha-<8>`. The deployed versio
 The repository is organized as a monorepo workspace:
 
 - **[`apps/private`](apps/private)**: The main private contacts application. Accessible by authenticated users.
+- **[`apps/intents`](apps/intents)**: The page of the cozy-stack intents Twake Contacts serves to the other apps of the Workplace, served under `/intents`, see [`docs/intents.md`](docs/intents.md).
 - **[`common`](common)**: Shared components, hooks, store, data access, translation locales, and utility functions.
 - **[`e2e`](e2e)**: Playwright end-to-end tests against a real backend, see [`e2e/README.md`](e2e/README.md).
 - **[`docs`](docs)**: [architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr).
@@ -72,6 +73,15 @@ The repository is organized as a monorepo workspace:
 
 Every `/contacts` route is nested in the contacts layout (sidebar and top bar), see
 [`AppRoutes.tsx`](apps/private/src/AppRoutes.tsx).
+
+### Intents page (`apps/intents`)
+
+| Route | Description |
+|-------|-------------|
+| `/intents?intent=<id>` | The service of a cozy-stack intent, framed by another app: `CREATE io.cozy.contacts` |
+| `/intents/callback` | OIDC callback of the intents page |
+
+See [`docs/intents.md`](docs/intents.md).
 
 ---
 
@@ -110,6 +120,12 @@ npm run start:private
 
 Runs the private app on [http://localhost:5000](http://localhost:5000).
 
+The intents page runs on its own dev server, which the private one proxies under `/intents`:
+
+```bash
+npm run start:intents
+```
+
 ### Production Build
 
 To build the application for production, run:
@@ -118,7 +134,7 @@ To build the application for production, run:
 npm run build
 ```
 
-The production bundle will be compiled to `apps/private/dist`.
+The production bundles are compiled to `apps/private/dist` and `apps/intents/dist`; the image copies the second under `/intents`.
 
 ### Serving Locally
 
@@ -207,6 +223,8 @@ docker run -d \
 ```
 
 The pages are served with a `Content-Security-Policy` whose `frame-ancestors` defaults to `'self'`. When the app is embedded by the workplace on another origin, list the allowed parents in the `FRAME_ANCESTORS` environment variable of the container, for instance `-e FRAME_ANCESTORS="'self' https://*.twake.example.com"`.
+
+The intents page (`/intents` and every path under it) is framed by the apps that start an intent: its `frame-ancestors` comes from `INTENT_FRAME_ANCESTORS`, `*` by default, see [`docs/intents.md`](docs/intents.md).
 
 ---
 
