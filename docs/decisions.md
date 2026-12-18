@@ -283,3 +283,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-18, as in Twake Calendar
 - Why: off the platform no Chat serves the intent, so the dock could only fail; both docks sat at the bottom right and the composer hid the conversations.
 - Scope: `useChatIntentAvailability`, `ChatIntentProvider` (`ChatDockInset`), `ChatDock`, `MailComposerDialog` of @contacts/common, `App.tsx` of @contacts/private. Updates the two decisions above. Twake Calendar has the same decision.
+
+## 2026-12-18, [UX] The Chat dock stays above the dialogs of Contacts
+
+- Decision: the Chat dock keeps its level above the modals of the app (`zIndex.modal + 1`): an open chat stays usable while a dialog is open, and may cover the lower right of that dialog; minimizing or closing the chat uncovers it. Unlike the Mail composer, which sits under the modals.
+- Decided by: Camille Moussu (front-end developer), 2026-12-18, as in Twake Calendar
+- Why: users keep chatting while they edit or check a contact; under the modals the chats would sit under the backdrop and could not be used. Twake Calendar relies on it: its event dialog releases the focus while a chat is open.
+- Scope: `ChatDock`, `ChatIntentPanel` (call overlay) and `MinimizedChatsMenu` of @contacts/common.
