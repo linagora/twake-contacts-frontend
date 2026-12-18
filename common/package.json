@@ -17,7 +17,7 @@
     "@sentry/webpack-plugin": "^11.27.0"
   },
   "peerDependencies": {
-    "@linagora/twake-icons": "^3.4.0",
+    "@linagora/twake-icons": "^3.4.1",
     "@linagora/twake-mui": "^23.5.0",
     "@reduxjs/toolkit": "^2.16.0",
     "@sentry/react": "^11.27.0",
