@@ -1,5 +1,9 @@
 import {
   Button,
+  DialogActions,
+  DialogCloseButton,
+  DialogContent,
+  DialogTitle,
   Menu,
   MenuItem,
   Stack,
@@ -14,7 +18,7 @@ import {
   Email
 } from '@linagora/twake-icons'
 import { AddressBook, Contact } from '@common/features/Contacts/contactsTypes'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useI18n } from 'twake-i18n'
 import { AvatarHeader } from './fields/AvatarHeader'
@@ -24,6 +28,7 @@ import { NameFields } from './fields/NameFields'
 import { AddressBookField } from './fields/AddressBookField'
 import { MatrixIdField } from './fields/MatrixIdField'
 import { EntryList } from './EntryList'
+import { FILLED_FORM_COLUMNS, FormColumnsContext } from './FormRow'
 import { DuplicateEmailAlert } from './DuplicateEmailAlert'
 import { useDuplicateEmails } from './useDuplicateEmails'
 import { isValidEmail } from '@common/utils/validation'
@@ -52,11 +57,20 @@ interface ContactFormProps {
   addressBooks: AddressBook[]
   initialValues: ContactFormValues
   addressBookDisabled?: boolean
-  backTo: string
+  /**
+   * Where Back goes. With onCancel instead, the form is laid out as a dialog
+   * (the frame of another app's dialog): its title and a close button that
+   * calls onCancel, Save in the actions at the bottom
+   */
+  backTo?: string
+  /** May wait (the outcome of a failed save): the form waits with it */
+  onCancel?: () => void | Promise<void>
   onSubmit: (values: ContactFormValues) => void | Promise<void>
   contact?: Contact
   onDelete?: () => void
   checkDuplicateEmails?: boolean
+  /** Shown at the top of the content of the dialog (with onCancel) */
+  notice?: ReactNode
 }
 
 export const ContactForm: React.FC<ContactFormProps> = ({
@@ -64,11 +78,13 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   addressBooks,
   initialValues,
   addressBookDisabled = false,
-  backTo,
+  backTo = '/contacts',
+  onCancel,
   onSubmit,
   contact,
   onDelete,
-  checkDuplicateEmails = false
+  checkDuplicateEmails = false,
+  notice
 }) => {
   const { t } = useI18n()
   const { isMobile } = useBreakpoints()
@@ -167,36 +183,42 @@ export const ContactForm: React.FC<ContactFormProps> = ({
     }
   }
 
-  return (
-    <Stack spacing={3} useFlexGap>
-      <Stack direction="row" className="u-flex u-flex-justify-between">
-        <Button
-          component={Link}
-          to={backTo}
-          variant="text"
-          startIcon={<Icon icon={Left} />}
-        >
-          {t('contacts.back')}
-        </Button>
-        <ContactActionsBar
-          primaryAction={
-            <Button
-              variant="contained"
-              disabled={!canSubmit}
-              loading={submitting}
-              onClick={() => void handleSave()}
-            >
-              {t('contacts.form.save')}
-            </Button>
-          }
-          onDelete={
-            contact && onDelete ? () => setShowDeleteDialog(true) : undefined
-          }
-        />
-      </Stack>
+  // A save in flight decides the outcome, and closing then would cancel while
+  // the contact may be created: one or the other at a time
+  const handleCancel = async (): Promise<void> => {
+    if (!onCancel || submittingRef.current) return
+    submittingRef.current = true
+    setSubmitting(true)
+    try {
+      await onCancel()
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
+    }
+  }
 
-      <AvatarHeader displayName={displayName} title={title} />
-      <Stack spacing={3} className={isMobile ? 'u-w-100' : 'u-maw-7'}>
+  const saveButton = (
+    <Button
+      variant="contained"
+      disabled={!canSubmit}
+      loading={submitting}
+      onClick={() => void handleSave()}
+    >
+      {t('contacts.form.save')}
+    </Button>
+  )
+
+  const fields = (
+    <>
+      <AvatarHeader
+        displayName={displayName}
+        title={title}
+        headingComponent={onCancel ? 'h2' : 'h1'}
+      />
+      <Stack
+        spacing={3}
+        className={isMobile || onCancel ? 'u-w-100' : 'u-maw-7'}
+      >
         <NameFields
           givenName={values.givenName}
           familyName={values.familyName}
@@ -289,6 +311,54 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           </Menu>
         </div>
       </Stack>
+    </>
+  )
+
+  if (onCancel) {
+    // The frame is the dialog: the dialog parts of twake-mui lay it out, the
+    // close button pinned in its corner (IntentFrame is its positioned box)
+    return (
+      <>
+        <DialogTitle component="h1" className="dialogTitleWithClose">
+          {title}
+        </DialogTitle>
+        <DialogCloseButton
+          disabled={submitting}
+          onClick={() => void handleCancel()}
+        />
+        <DialogContent>
+          <FormColumnsContext value={isMobile ? 12 : FILLED_FORM_COLUMNS}>
+            <Stack spacing={3} useFlexGap>
+              {notice}
+              {fields}
+            </Stack>
+          </FormColumnsContext>
+        </DialogContent>
+        <DialogActions>{saveButton}</DialogActions>
+      </>
+    )
+  }
+
+  return (
+    <Stack spacing={3} useFlexGap>
+      <Stack direction="row" className="u-flex u-flex-justify-between">
+        <Button
+          component={Link}
+          to={backTo}
+          variant="text"
+          startIcon={<Icon icon={Left} />}
+        >
+          {t('contacts.back')}
+        </Button>
+        <ContactActionsBar
+          primaryAction={saveButton}
+          onDelete={
+            contact && onDelete ? () => setShowDeleteDialog(true) : undefined
+          }
+        />
+      </Stack>
+
+      {fields}
       {showDeleteDialog && contact && onDelete && (
         <DeleteContactDialog
           contact={contact}
