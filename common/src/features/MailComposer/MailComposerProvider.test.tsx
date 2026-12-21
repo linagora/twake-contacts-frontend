@@ -8,6 +8,7 @@ import type { App, Sdk } from '@linagora/twake-sdk'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import I18n from 'twake-i18n'
+import { ChatDockInset } from '@common/features/ChatIntent/ChatIntentProvider'
 import { startMailCompose, type MailComposeEvents } from './mailComposeIntent'
 import { MailComposerProvider } from './MailComposerProvider'
 import { useMailComposer } from './useMailComposer'
@@ -86,7 +87,7 @@ interface Rendered {
   getAllApps: ReturnType<typeof vi.fn>
 }
 
-const renderProvider = (apps: App[]): Rendered => {
+const renderProvider = (apps: App[], chatDockInset = 0): Rendered => {
   const getAllApps = vi.fn().mockResolvedValue(apps)
   const sdk = { getAllApps } as unknown as Sdk
   vi.mocked(ensureSdkSignedIn).mockResolvedValue(sdk)
@@ -104,9 +105,11 @@ const renderProvider = (apps: App[]): Rendered => {
     <Provider store={store}>
       <TwakeMuiThemeProvider>
         <I18n dictRequire={() => en} lang="en">
-          <MailComposerProvider>
-            <Compose />
-          </MailComposerProvider>
+          <ChatDockInset.Provider value={chatDockInset}>
+            <MailComposerProvider>
+              <Compose />
+            </MailComposerProvider>
+          </ChatDockInset.Provider>
         </I18n>
       </TwakeMuiThemeProvider>
     </Provider>
@@ -198,6 +201,14 @@ describe('MailComposerProvider', () => {
     await flush()
     expect(await screen.findByText('Email sent')).toBeInTheDocument()
     expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+  })
+
+  it('docks the composer at the left of the open chats', async () => {
+    await waitForApps(renderProvider([mailApp], 600))
+    await openComposer()
+
+    const dialog = screen.getByRole('dialog', { name: 'New email' })
+    expect(getComputedStyle(dialog).marginRight).toBe('600px')
   })
 
   it('tells the email was kept in the drafts', async () => {

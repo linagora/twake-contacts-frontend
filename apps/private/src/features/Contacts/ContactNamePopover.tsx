@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react'
 interface ContactNamePopoverProps {
   name: string
   email: string
+  /** Moves the focus to the name once mounted, as after a keyboard closing */
+  focusTriggerOnMount?: boolean
   children: React.ReactNode
 }
 
@@ -45,10 +47,21 @@ const useHoverOffUntilPointerLeaves = (
 export const ContactNamePopover: React.FC<ContactNamePopoverProps> = ({
   name,
   email,
+  focusTriggerOnMount = false,
   children
 }) => {
   const triggerRef = useRef<HTMLDivElement>(null)
   const [hoverOff, turnHoverOff] = useHoverOffUntilPointerLeaves(triggerRef)
+
+  // Mount only: a popover recreated to close it has no trigger for MUI to
+  // give the focus back to
+  useEffect(() => {
+    if (!focusTriggerOnMount) return
+    triggerRef.current
+      ?.querySelector<HTMLElement>('[role="button"]')
+      ?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <Box ref={triggerRef} onClick={stopPortaledClickPropagation}>

@@ -67,6 +67,9 @@ vi.mock('@common/features/MailComposer/MailComposerProvider', () => ({
   MailComposerProvider: ({ children }: { children: React.ReactNode }) =>
     children
 }))
+vi.mock('@common/features/ChatIntent/ChatIntentProvider', () => ({
+  ChatIntentProvider: ({ children }: { children: React.ReactNode }) => children
+}))
 vi.mock('./AppRoutes', () => ({
   AppRoutes: () => (
     <div data-testid="routes">

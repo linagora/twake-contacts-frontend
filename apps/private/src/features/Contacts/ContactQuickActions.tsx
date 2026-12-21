@@ -1,3 +1,4 @@
+import { useChatIntent } from '@common/features/ChatIntent/ChatIntentProvider'
 import { useAppSelector } from '@common/app/hooks'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
@@ -69,6 +70,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
 
   const firstEmail = getFirstEmail(contact)
   const chatTarget = getChatTarget(contact)
+  const intent = useChatIntent(firstEmail, chatTarget, contact.displayName)
 
   const actions = [
     {
@@ -85,9 +87,10 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
       label: t('contacts.menu.openChat'),
       testId: 'contact-chat-button',
       onClick: (): void => {
-        if (chatTarget) openChat(chatTarget, { workplaceFqdn })
+        if (intent) intent()
+        else if (chatTarget) openChat(chatTarget, { workplaceFqdn })
       },
-      disabled: !chatTarget
+      disabled: !intent && !chatTarget
     },
     {
       icon: CalendarToday,
