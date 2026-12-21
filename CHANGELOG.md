@@ -9,9 +9,12 @@ field of `package.json`.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
 ### Upgrade instructions
 
 - To open the Twake Mail composer inside Contacts when sending an email, an app of the workplace must declare the intent `CREATE io.cozy.mails` (mailng with its `mailng.embedded-app-url` flag), and the `contacts.embedded-app-url` flag of contactsng must be set to the URL of Contacts. Otherwise "Send email" opens a new tab as before ([#763](https://github.com/linagora/twake-contacts-frontend/pull/763))
+- To create Calendar events inside Contacts, configure the workplace to exchange the Contacts OIDC token, register the Calendar event intent, and allow the exact Contacts origin to frame it. Expose `workplaceFqdn` through SSO or set `WORKPLACE_FQDN_FALLBACK`. Set `CALENDAR_SPA_URL` to enable links to the created events in the success toast ([#758](https://github.com/linagora/twake-contacts-frontend/pull/758))
 
 ### Added
 
@@ -53,6 +56,9 @@ field of `package.json`.
 - A deployment can replace texts with its own wording: an optional `i18n-overrides.js`, served next to `.env.js`, sets per language the text to show for a key of the locale files (setting `I18N_OVERRIDES`), for instance « Unité » instead of « Équipe » ([#745](https://github.com/linagora/twake-contacts-frontend/pull/745))
 - Merge finds duplicate contacts in the collected address book too ([#742](https://github.com/linagora/twake-contacts-frontend/pull/742))
 - "Send email" opens the Twake Mail composer in a dialog inside Contacts, when the workplace is set up for it ([#763](https://github.com/linagora/twake-contacts-frontend/pull/763))
+- The Twake Mail composer shows a skeleton while Twake Mail loads, and can be closed meanwhile ([#776](https://github.com/linagora/twake-contacts-frontend/pull/776), [#783](https://github.com/linagora/twake-contacts-frontend/pull/783))
+- The Twake Mail composer opens docked at the bottom right, and the contacts stay usable beside it ([#801](https://github.com/linagora/twake-contacts-frontend/pull/801))
+- "Create an event" opens the Calendar event creation inside Contacts, with a preview of the form while it loads and the prefilled form offered when the dialog fails ([#758](https://github.com/linagora/twake-contacts-frontend/pull/758))
 
 ### Changed
 
@@ -133,6 +139,11 @@ field of `package.json`.
 - The domain contacts are listed, and the domain address book shown in the sidebar, even when the `dab` address book is empty or missing ([#749](https://github.com/linagora/twake-contacts-frontend/pull/749))
 - A crafted `EMAIL` value no longer freezes the edit form of its contact; addresses longer than 254 characters are rejected ([#754](https://github.com/linagora/twake-contacts-frontend/pull/754))
 - The German "Shared with me" tab reads "Mit mir geteilt" again instead of "Mir mitgeteilt" ([#766](https://github.com/linagora/twake-contacts-frontend/pull/766))
+- The whole "Add contacts" placeholder of the share dialog is shown on phones: Send goes full width on its own line under the field ([#791](https://github.com/linagora/twake-contacts-frontend/pull/791))
+- When the sign-in cannot start at load, the error page with its "Try Again" button is shown instead of a contacts skeleton that stayed on screen for ever ([#789](https://github.com/linagora/twake-contacts-frontend/pull/789))
+- A long address book name no longer wraps in the phone top bar and pushes the Theme button off the screen: it is truncated with an ellipsis ([#790](https://github.com/linagora/twake-contacts-frontend/pull/790))
+- The high contrast theme chosen in the common settings of Twake is applied instead of falling back to the light theme ([#795](https://github.com/linagora/twake-contacts-frontend/pull/795))
+- The full type of a phone or an address ("Home", "Mobile") is shown on phones: the Type selector sits on its own line under the value ([#792](https://github.com/linagora/twake-contacts-frontend/pull/792))
 
 ### Security
 
