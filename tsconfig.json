@@ -1,4 +1,8 @@
 {
   "files": [],
-  "references": [{ "path": "./common" }, { "path": "./apps/private" }]
+  "references": [
+    { "path": "./common" },
+    { "path": "./apps/private" },
+    { "path": "./apps/intents" }
+  ]
 }

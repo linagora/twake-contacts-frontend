@@ -36,11 +36,27 @@ const TWAKE_BAR_KEYS = [
   'twakeBar.logOut'
 ] as const
 
+/** What the intents page says when it cannot serve an intent (IntentFrame of apps/intents). */
+const INTENT_MESSAGES = [
+  'unavailable',
+  'forbidden',
+  'untrustedFrame',
+  'failed',
+  'sessionExpired',
+  'unsupported',
+  'invalidData'
+] as const
+const INTENT_MESSAGE_KEYS = INTENT_MESSAGES.flatMap(message => [
+  `intents.${message}.title`,
+  `intents.${message}.description`
+])
+
 export const DYNAMIC_KEYS: readonly string[] = [
   ...Object.values(CONTACT_TYPE_KEYS),
   ...Object.values(MERGE_CONFLICT_FIELD_KEYS),
   ...TWAKE_MUI_KEYS,
-  ...TWAKE_BAR_KEYS
+  ...TWAKE_BAR_KEYS,
+  ...INTENT_MESSAGE_KEYS
 ]
 
 const isContactType = (type: string): type is keyof typeof CONTACT_TYPE_KEYS =>

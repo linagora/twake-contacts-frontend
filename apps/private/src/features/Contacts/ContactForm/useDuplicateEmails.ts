@@ -13,10 +13,11 @@ export interface DuplicateEmails {
   getDuplicates: (email: string) => ContactEntry[]
 }
 
-const normalizeEmail = (email: string): string => email.trim().toLowerCase()
+export const normalizeEmail = (email: string): string =>
+  email.trim().toLowerCase()
 
 // The search is fuzzy: only an exact address, whatever its case, is a duplicate
-const hasEmail = (entry: ContactEntry, email: string): boolean =>
+export const hasEmail = (entry: ContactEntry, email: string): boolean =>
   entry.contact.emails.some(({ value }) => normalizeEmail(value) === email)
 
 export const useDuplicateEmails = (enabled: boolean): DuplicateEmails => {

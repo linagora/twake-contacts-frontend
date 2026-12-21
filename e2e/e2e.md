@@ -182,3 +182,17 @@ centring of VIEW-09, truncation looks of LIST-12 / VIEW-07, NAV-09), and the Dom
 - [ ] RESP-05 (P3) Tablet widths between the phone and desktop layouts
 - [ ] RESP-06 (P3) Unsaved input survives crossing the phone breakpoint
 - [x] RESP-07 (P3) A long address book name stays on one line in the phone top bar, its actions stay on screen (#787) — `responsive.spec.ts`
+
+## Intents
+
+The intent `CREATE io.cozy.contacts` itself (the form in the frame of Twake Mail or Twake
+Calendar, `docs/intents.md`) needs a cozy-stack, which the stack does not provide: only what the
+image serves under `/intents` is automated here. The page of the form, with a fake client and backend,
+is covered by the component tests of `apps/intents/src/features/NewContactIntentPage.test.tsx`.
+
+- [x] INTENT-01 (P2) The intents page, not the app, answers under `/intents` — `intents.spec.ts`
+- [x] INTENT-02 (P3) The callback of the intents page with no sign-in pending — `intents.spec.ts`
+- [x] INTENT-03 (P2) Any page may frame `/intents`, only the app frames the rest — `intents.spec.ts`
+- [ ] INTENT-04 (P1) A framed `CREATE io.cozy.contacts` opens the form filled with the address and returns the saved contact
+- [ ] INTENT-05 (P2) A contact saved with the address of another returns it in `duplicateEmails`
+- [ ] INTENT-06 (P2) Closing the form cancels the intent

@@ -5,7 +5,7 @@
 # suite (e2e/scripts/start.sh) and the QA environment (scripts/qa-environment/start.sh).
 #
 #   e2e/scripts/build.sh                                   # rebuilds the SPA bundle from the working tree
-#   FORCE_FRONTEND_BUILD=false e2e/scripts/build.sh        # reuses apps/private/dist if present
+#   FORCE_FRONTEND_BUILD=false e2e/scripts/build.sh        # reuses apps/*/dist if present
 #   e2e/scripts/build.sh <sabre image>                     # tests against a candidate esn-sabre build
 #   E2E_APP_IMAGE=<name:tag> e2e/scripts/build.sh          # another tag for the app (start.sh reads it too)
 #
@@ -24,10 +24,12 @@ FORCE_FRONTEND_BUILD="${FORCE_FRONTEND_BUILD:-true}"
 NEEDS_INSTALL='[ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]'
 
 echo "==> Building the SPA bundle"
-if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/private/dist" ]; then
-  NODE_MAJOR="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/')"
+# Both bundles: the app and the intents page, which the image copies under /intents
+if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/private/dist" ] || [ ! -d "$REPO_DIR/apps/intents/dist" ]; then
+  # Guarded: with no node, pipefail would stop the script before the docker fallback
+  NODE_MAJOR="$(command -v node >/dev/null && node -v | sed -E 's/^v([0-9]+).*/\1/' || true)"
   if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
-    (cd "$REPO_DIR" && { ! eval "$NEEDS_INSTALL" || npm ci; } && npm run build:private)
+    (cd "$REPO_DIR" && { ! eval "$NEEDS_INSTALL" || npm ci; } && npm run build)
   else
     # The repo needs Node 24+. Fall back to a container so that a developer running an
     # older Node -- or none at all -- can still build it.
@@ -37,7 +39,7 @@ if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/private/dist" 
       -e HOME=/tmp \
       -e npm_config_cache=/tmp/.npm \
       -v "$REPO_DIR:/app" -w /app \
-      node:24 sh -c "if $NEEDS_INSTALL; then npm ci; fi && npm run build:private"
+      node:24 sh -c "if $NEEDS_INSTALL; then npm ci; fi && npm run build"
   fi
 else
   echo "Reusing existing apps/private/dist, built $(find "$REPO_DIR/apps/private/dist" -name 'index.html' -printf '%TY-%Tm-%Td %TH:%TM\n' 2>/dev/null || echo 'at an unknown time')"

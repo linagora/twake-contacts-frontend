@@ -10,4 +10,5 @@ export {
   NewAddressBookDialog,
   ShareDialog
 } from './dialogs'
+export { IntentsPage } from './IntentsPage'
 export { LoginPage, type Credentials } from './LoginPage'

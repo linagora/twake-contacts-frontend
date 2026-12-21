@@ -13,6 +13,8 @@
   "include": [
     "apps/private/src",
     "apps/private/*.ts",
+    "apps/intents/src",
+    "apps/intents/*.ts",
     "common/src",
     "common/*.ts",
     "common/*.d.ts"
