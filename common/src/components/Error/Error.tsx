@@ -16,11 +16,14 @@ import { useI18n } from 'twake-i18n'
 interface ErrorProps {
   isCrashFallback?: boolean
   errorBoundaryMessage?: Error
+  /** The page the retry button loads */
+  retryPath?: string
 }
 
 export const Error: React.FC<ErrorProps> = ({
   isCrashFallback,
-  errorBoundaryMessage
+  errorBoundaryMessage,
+  retryPath = '/'
 }) => {
   const { t } = useI18n()
   const userError = useAppSelector(state => state.user.error)
@@ -95,7 +98,7 @@ export const Error: React.FC<ErrorProps> = ({
               variant="contained"
               color="error"
               startIcon={<Icon icon={Refresh} />}
-              onClick={() => (window.location.href = '/')}
+              onClick={() => (window.location.href = retryPath)}
               sx={{
                 textTransform: 'none',
                 fontWeight: 600,

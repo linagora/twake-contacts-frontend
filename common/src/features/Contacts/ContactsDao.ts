@@ -665,12 +665,14 @@ function isSearchable(ref: AddressBookRef): boolean {
 /**
  * Searches `search` in the given books. A book whose id the search service
  * refuses (a space, a quote...) is left out, so that it does not fail the
- * search of the other books.
+ * search of the other books. Resolves to at most `SEARCH_LIMIT` entries, the
+ * matches that follow the `offset` first ones.
  */
 export async function searchContacts(
   addressBooks: AddressBook[],
   search: SearchQuery,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  offset = 0
 ): Promise<ContactEntry[]> {
   const searchableBooks = addressBooks.map(toSearchRef).filter(isSearchable)
   if (searchableBooks.length === 0) return []
@@ -683,7 +685,7 @@ export async function searchContacts(
   const response = api.post('contacts/api/contacts/search', {
     searchParams: {
       limit: String(SEARCH_LIMIT),
-      offset: '0'
+      offset: String(offset)
     },
     json: requestBody,
     signal
