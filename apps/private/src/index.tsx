@@ -6,11 +6,18 @@ import { Provider } from 'react-redux'
 import * as Sentry from '@sentry/react'
 import './index.styl'
 import App from './App'
+import { AppProviders } from './AppProviders'
 import { bootstrap } from './bootstrap'
+import { PhoneEmbedPage } from './features/PhoneEmbed/PhoneEmbedPage'
+import {
+  isPhoneEmbed,
+  PHONE_EMBED_PATH,
+  renewSession
+} from './features/PhoneEmbed/phoneEmbed'
 import { config, configErrors, type Config } from '@common/config'
 import { store } from '@common/app/store'
 import { initSentry } from '@common/app/sentry'
-import { configureAuth } from '@linagora/twake-oidc'
+import { configureAuth, relayCallback } from '@linagora/twake-oidc'
 
 const startApp = (settings: Config): React.ReactNode => {
   initSentry()
@@ -20,13 +27,22 @@ const startApp = (settings: Config): React.ReactNode => {
     scope: settings.SSO_SCOPE,
     redirectUri: settings.SSO_REDIRECT_URI,
     postLogoutRedirectUri: settings.SSO_POST_LOGOUT_REDIRECT ?? '',
-    apiUrl: settings.SIDE_SERVICE_BASE_URL
+    apiUrl: settings.SIDE_SERVICE_BASE_URL,
+    framed: isPhoneEmbed,
+    onLoginRequired: () => renewSession(store)
   })
+  if (relayCallback()) return null
   return (
     <React.StrictMode>
       <Sentry.ErrorBoundary>
         <Provider store={store}>
-          <App />
+          {isPhoneEmbed() ? (
+            <AppProviders retryPath={PHONE_EMBED_PATH}>
+              <PhoneEmbedPage />
+            </AppProviders>
+          ) : (
+            <App />
+          )}
         </Provider>
       </Sentry.ErrorBoundary>
     </React.StrictMode>

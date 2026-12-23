@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "Chiama %{name}",
-      "empty": "Nessun contatto ha un interno o un numero di telefono."
+      "empty": "Nessun contatto ha un interno o un numero di telefono.",
+      "signIn": "Accedi",
+      "signInHint": "Accedi per vedere i tuoi contatti.",
+      "popupFailed": "Accesso non riuscito. Verifica che il browser consenta qui le finestre pop-up, poi riprova."
     },
     "mailComposer": {
       "title": "Nuova email",

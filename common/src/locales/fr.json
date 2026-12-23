@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "Appeler %{name}",
-      "empty": "Aucun contact n'a de poste interne ni de numéro de téléphone."
+      "empty": "Aucun contact n'a de poste interne ni de numéro de téléphone.",
+      "signIn": "Se connecter",
+      "signInHint": "Connectez-vous pour voir vos contacts.",
+      "popupFailed": "La connexion a échoué. Vérifiez que votre navigateur autorise les fenêtres pop-up ici, puis réessayez."
     },
     "mailComposer": {
       "title": "Nouveau mail",

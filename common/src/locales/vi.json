@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "Gọi %{name}",
-      "empty": "Không có liên hệ nào có số máy lẻ hoặc số điện thoại."
+      "empty": "Không có liên hệ nào có số máy lẻ hoặc số điện thoại.",
+      "signIn": "Đăng nhập",
+      "signInHint": "Đăng nhập để xem danh bạ của bạn.",
+      "popupFailed": "Đăng nhập không thành công. Hãy kiểm tra trình duyệt có cho phép cửa sổ bật lên ở đây không, rồi thử lại."
     },
     "mailComposer": {
       "title": "Email mới",
