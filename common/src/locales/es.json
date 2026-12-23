@@ -244,6 +244,10 @@
       },
       "loadError": "No se pudieron cargar los contactos para buscar duplicados."
     },
+    "phoneEmbed": {
+      "call": "Llamar a %{name}",
+      "empty": "Ningún contacto tiene extensión ni número de teléfono."
+    },
     "mailComposer": {
       "title": "Nuevo correo",
       "frameTitle": "Twake Mail",

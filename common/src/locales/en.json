@@ -244,6 +244,10 @@
       },
       "loadError": "Failed to load contacts for deduplication."
     },
+    "phoneEmbed": {
+      "call": "Call %{name}",
+      "empty": "No contact has an extension or a phone number."
+    },
     "mailComposer": {
       "title": "New email",
       "frameTitle": "Twake Mail",

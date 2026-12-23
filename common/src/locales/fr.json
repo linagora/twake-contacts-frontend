@@ -244,6 +244,10 @@
       },
       "loadError": "Échec du chargement des contacts pour la déduplication."
     },
+    "phoneEmbed": {
+      "call": "Appeler %{name}",
+      "empty": "Aucun contact n'a de poste interne ni de numéro de téléphone."
+    },
     "mailComposer": {
       "title": "Nouveau mail",
       "frameTitle": "Twake Mail",

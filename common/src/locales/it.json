@@ -244,6 +244,10 @@
       },
       "loadError": "Impossibile caricare i contatti per la deduplicazione."
     },
+    "phoneEmbed": {
+      "call": "Chiama %{name}",
+      "empty": "Nessun contatto ha un interno o un numero di telefono."
+    },
     "mailComposer": {
       "title": "Nuova email",
       "frameTitle": "Twake Mail",
