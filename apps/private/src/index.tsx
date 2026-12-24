@@ -8,6 +8,7 @@ import './index.styl'
 import App from './App'
 import { AppProviders } from './AppProviders'
 import { bootstrap } from './bootstrap'
+import { PhoneEmbedBackground } from './features/PhoneEmbed/PhoneEmbedBackground'
 import { PhoneEmbedPage } from './features/PhoneEmbed/PhoneEmbedPage'
 import {
   isPhoneEmbed,
@@ -38,6 +39,7 @@ const startApp = (settings: Config): React.ReactNode => {
         <Provider store={store}>
           {isPhoneEmbed() ? (
             <AppProviders retryPath={PHONE_EMBED_PATH}>
+              <PhoneEmbedBackground />
               <PhoneEmbedPage />
             </AppProviders>
           ) : (

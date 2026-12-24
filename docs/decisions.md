@@ -283,3 +283,18 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent (session for the Twake Phone embed), to be confirmed by Khaled Ferjani
 - Why: a card copied to a personal book keeps its extension, which may since belong to someone else in the organization.
 - Scope: @contacts/private (`features/PhoneEmbed/callNumbers.ts`).
+
+## 2026-12-24, [Architecture] Contacts names the number of a call for Twake Phone
+
+- Decision: `/embed/phone` answers `twake-embed:lookup` with the name of the contact who has the number, and with nothing when contacts of different names share it. It answers the origin set in `PHONE_ORIGIN` only; without that setting it gives no name. The names are read from every address book listed in the app, at the first question, and stay in the memory of the page.
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: Phone shows who calls without storing the contacts of anyone. A wrong name is worse than none, and the names of a user's contacts go only to a page the deployment lists.
+- Known limits: a number written without a country is read as a French one. A contact added or changed after the first question is taken into account when the page is loaded again.
+- Scope: @contacts/private (`features/PhoneEmbed/namesByNumber.ts`), @contacts/common (`PHONE_ORIGIN`, `useContactPageReader.ts`).
+
+## 2026-12-24, [UI] The page shown in Twake Phone has no background of its own
+
+- Decision: `/embed/phone`, when framed, is transparent in the light and contrast themes. The dark theme keeps its background.
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: the grey of Contacts made a box inside the white panel of Phone. Phone is light only, and the light text of the dark theme cannot be read on it.
+- Scope: @contacts/private (`features/PhoneEmbed/PhoneEmbedBackground.tsx`).

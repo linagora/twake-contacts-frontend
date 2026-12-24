@@ -113,6 +113,8 @@ export interface ContactOrg {
 export interface Contact {
   id: string
   displayName: string
+  /** The card as read holds no name: `displayName` is its file name. */
+  unnamed?: boolean
   name?: ContactName
   nicknames?: string[]
   birthday?: string

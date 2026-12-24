@@ -1,4 +1,6 @@
 import { Loading } from '@common/components/Loading/Loading'
+import { config } from '@common/config'
+import { useContactPageReader } from '@common/features/Contacts/hooks/useContactPageReader'
 import {
   connectToTwakeSpace,
   type TwakeSpaceConnection
@@ -7,6 +9,7 @@ import { Button, Stack, Typography } from '@linagora/twake-mui'
 import { useCallback, useEffect, useRef } from 'react'
 import { useI18n } from 'twake-i18n'
 import { CallableContactList, type OnCall } from './CallableContactList'
+import { createNameFinder } from './namesByNumber'
 import { PHONE_EMBED_PATH } from './phoneEmbed'
 import { usePhoneEmbedSession } from './usePhoneEmbedSession'
 
@@ -18,15 +21,28 @@ export const PhoneEmbedPage: React.FC = () => {
   const { t } = useI18n()
   const { status, popupFailed, signIn } = usePhoneEmbedSession()
   const host = useRef<TwakeSpaceConnection | null>(null)
+  const readPage = useContactPageReader()
 
   useEffect(() => {
-    const connection = connectToTwakeSpace({ embedPrefix: PHONE_EMBED_PATH })
+    const connection = connectToTwakeSpace({
+      embedPrefix: PHONE_EMBED_PATH,
+      hostOrigins: config.PHONE_ORIGIN ? [config.PHONE_ORIGIN] : undefined
+    })
     host.current = connection
     return (): void => {
       connection?.disconnect()
       host.current = null
     }
   }, [])
+
+  useEffect(() => {
+    if (status !== 'signed-in' || !readPage) return
+    const findName = createNameFinder(readPage)
+    return host.current?.onLookup(
+      async number =>
+        (await findName(number))?.slice(0, MAX_NAME_LENGTH) ?? null
+    )
+  }, [status, readPage])
 
   const handleCall = useCallback<OnCall>((name, numbers) => {
     host.current?.requestCall(name.slice(0, MAX_NAME_LENGTH), numbers)
