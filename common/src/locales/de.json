@@ -244,6 +244,10 @@
       },
       "loadError": "Kontakte konnten für die Duplikatsuche nicht geladen werden."
     },
+    "phoneEmbed": {
+      "call": "%{name} anrufen",
+      "empty": "Kein Kontakt hat eine Durchwahl oder eine Telefonnummer."
+    },
     "mailComposer": {
       "title": "Neue E-Mail",
       "frameTitle": "Twake Mail",
