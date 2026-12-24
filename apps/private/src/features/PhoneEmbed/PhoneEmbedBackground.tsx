@@ -1,13 +1,15 @@
 import { GlobalStyles } from '@linagora/twake-mui'
 
 /**
- * Lets the panel of Twake Phone show through the page. The dark theme keeps
- * its background: its light text cannot be read on Phone, which is light.
+ * Lets the panel of Twake Phone show through the page. The browser does it
+ * only when both have the same `color-scheme`, else it paints a background.
  */
 export const PhoneEmbedBackground: React.FC = () => (
   <GlobalStyles
     styles={{
-      'html:not([data-theme="dark"]) body': { backgroundColor: 'transparent' }
+      ':root': { colorScheme: 'light' },
+      '[data-theme="dark"]': { colorScheme: 'dark' },
+      'html body': { backgroundColor: 'transparent' }
     }}
   />
 )

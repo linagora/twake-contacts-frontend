@@ -1,5 +1,7 @@
 import { setupStore } from '@common/app/store'
-import { isPhoneEmbed, renewSession } from './phoneEmbed'
+import { selectTheme } from '@common/features/Settings/themeSelectors'
+import { aStoreState } from '@common/test/builders'
+import { isPhoneEmbed, readHostTheme, renewSession } from './phoneEmbed'
 
 describe('isPhoneEmbed', () => {
   const parent = window.parent
@@ -21,6 +23,29 @@ describe('isPhoneEmbed', () => {
     window.history.replaceState(null, '', path)
     setParent(framed ? {} : window)
     expect(isPhoneEmbed()).toBe(expected)
+  })
+})
+
+describe('readHostTheme', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it.each([
+    ['?theme=dark', undefined, 'dark'],
+    ['?theme=auto', undefined, 'auto'],
+    ['?theme=dark', 'light', 'light'],
+    ['?theme=pink', undefined, 'light'],
+    ['', undefined, 'light']
+  ])('%s, shared theme %s: the page is %s', (search, theme, expected) => {
+    window.history.replaceState(null, '', `/embed/phone${search}`)
+    const store = setupStore(
+      aStoreState({
+        user: {
+          coreConfig: { language: null, datetime: { timeZone: null }, theme }
+        }
+      })
+    )
+    readHostTheme(store)
+    expect(selectTheme(store.getState())).toBe(expected)
   })
 })
 
