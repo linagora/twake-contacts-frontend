@@ -18,6 +18,22 @@ vi.mock('./CalendarEventIntent', () => ({
 vi.mock('@common/utils/chatSpaUrl')
 vi.mock('@common/utils/mailSpaUrl')
 
+const settings = vi.hoisted(() => ({
+  PHONE_ORIGIN: undefined as string | undefined
+}))
+vi.mock('@common/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@common/config')>()
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      get PHONE_ORIGIN(): string | undefined {
+        return settings.PHONE_ORIGIN
+      }
+    }
+  }
+})
+
 const mockUseBreakpoints = vi.hoisted(() =>
   vi.fn(() => ({
     isMobile: false,
@@ -63,7 +79,7 @@ const renderQuickActions = (
       <TwakeMuiThemeProvider>
         <I18n dictRequire={() => en} lang="en">
           <MemoryRouter>
-            <ContactQuickActions contact={contact} />
+            <ContactQuickActions contact={contact} addressBookId="contacts" />
           </MemoryRouter>
         </I18n>
       </TwakeMuiThemeProvider>
@@ -162,5 +178,48 @@ describe('ContactQuickActions', () => {
     fireEvent.click(screen.getByTestId('contact-calendar-button'))
 
     expect(createCalendarEvent).toHaveBeenCalledWith('alice@example.com')
+  })
+
+  describe('call', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+    beforeEach(() => {
+      settings.PHONE_ORIGIN = 'https://phone.example.com'
+    })
+
+    afterEach(() => {
+      settings.PHONE_ORIGIN = undefined
+    })
+
+    it('opens Phone with the number of the contact', () => {
+      renderQuickActions({
+        ...defaultContact,
+        phones: [{ type: 'work', value: '+33199000102' }]
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Call' }))
+
+      expect(open).toHaveBeenCalledExactlyOnceWith(
+        'https://phone.example.com/?dial=%2B33199000102',
+        '_blank',
+        'noopener,noreferrer'
+      )
+    })
+
+    it('is disabled for a contact without a number', () => {
+      renderQuickActions()
+
+      expect(screen.getByRole('button', { name: 'Call' })).toBeDisabled()
+    })
+
+    it('is hidden without the address of Phone', () => {
+      settings.PHONE_ORIGIN = undefined
+
+      renderQuickActions()
+
+      expect(
+        screen.queryByRole('button', { name: 'Call' })
+      ).not.toBeInTheDocument()
+    })
   })
 })

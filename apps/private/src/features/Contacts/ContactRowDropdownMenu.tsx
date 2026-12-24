@@ -14,18 +14,22 @@ import {
   Discuss,
   Copy,
   Download,
-  Moveto
+  Moveto,
+  Telephone
 } from '@linagora/twake-icons'
 import { useI18n } from 'twake-i18n'
 import type { JSX } from 'react'
 import { useAppSelector } from '@common/app/hooks'
+import { config } from '@common/config'
 import { Contact } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { openChat } from '@common/utils/chatSpaUrl'
+import { dialUrlOf } from '../PhoneEmbed/dialUrl'
 import { useCreateCalendarEvent } from './CalendarEventIntent'
 
 interface ContactRowDropdownMenuProps {
   contact: Contact
+  addressBookId: string
   anchorEl: null | HTMLElement
   onClose: () => void
   onEdit?: () => void
@@ -63,6 +67,7 @@ function renderActionItem(
 
 export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
   contact,
+  addressBookId,
   anchorEl,
   onClose,
   onEdit,
@@ -84,6 +89,7 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
 
   const firstEmail = contact?.emails?.[0]?.value
   const chatTarget = getChatTarget(contact)
+  const dialUrl = dialUrlOf({ addressBookId, contact })
   const canEdit = isMobile && !readOnly
 
   const handleSendMail = (): void => {
@@ -98,6 +104,11 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
     if (!chatTarget) return
 
     openChat(chatTarget, { workplaceFqdn })
+  }
+
+  const handleCall = (): void => {
+    onClose()
+    window.open(dialUrl, '_blank', 'noopener,noreferrer')
   }
 
   const handleCreateEvent = (): void => {
@@ -123,6 +134,13 @@ export const ContactRowDropdownMenu: React.FC<ContactRowDropdownMenuProps> = ({
       )}
       {chatTarget &&
         renderActionItem(Discuss, t('contacts.menu.openChat'), handleOpenChat)}
+      {config.PHONE_ORIGIN &&
+        renderActionItem(
+          Telephone,
+          t('contacts.menu.call'),
+          handleCall,
+          !dialUrl
+        )}
       {renderActionItem(
         CalendarToday,
         t('contacts.menu.createEvent'),

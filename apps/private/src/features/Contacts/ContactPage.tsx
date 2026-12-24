@@ -211,7 +211,10 @@ export const ContactPage: React.FC = () => {
             displayName={contact.displayName}
             headingRef={headingRef}
           />
-          <ContactQuickActions contact={contact} />
+          <ContactQuickActions
+            contact={contact}
+            addressBookId={addressBookId}
+          />
           <List>
             {!!contact.categories?.length && (
               <ListItem disableGutters>

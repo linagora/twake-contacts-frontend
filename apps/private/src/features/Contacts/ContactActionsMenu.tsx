@@ -138,6 +138,7 @@ export const ContactActionsMenu: React.FC<ContactActionsMenuProps> = ({
       {anchorEl && (
         <ContactRowDropdownMenu
           contact={contact}
+          addressBookId={addressBookId}
           anchorEl={anchorEl}
           onClose={handleMenuClose}
           onOpenCopyDialog={openDialogFromMenu('copy')}

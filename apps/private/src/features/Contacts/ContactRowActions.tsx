@@ -126,6 +126,7 @@ export const ContactRowActions: React.FC<ContactRowActionsProps> = ({
         {isMenuOpen && (
           <ContactRowDropdownMenu
             contact={contact}
+            addressBookId={addressBookId}
             anchorEl={anchorEl}
             onClose={handleMenuClose}
             onEdit={handleEdit}

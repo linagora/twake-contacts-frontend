@@ -69,6 +69,7 @@ function clickCreateEvent(workplaceFqdn = 'example.com'): void {
           <CalendarEventIntentProvider>
             <ContactQuickActions
               contact={{ emails: [{ value: attendee }] } as Contact}
+              addressBookId="contacts"
             />
           </CalendarEventIntentProvider>
         </I18n>
