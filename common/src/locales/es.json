@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "Llamar a %{name}",
-      "empty": "Ningún contacto tiene extensión ni número de teléfono."
+      "empty": "Ningún contacto tiene extensión ni número de teléfono.",
+      "signIn": "Iniciar sesión",
+      "signInHint": "Inicie sesión para ver sus contactos.",
+      "popupFailed": "No se pudo iniciar sesión. Compruebe que su navegador permite aquí las ventanas emergentes e inténtelo de nuevo."
     },
     "mailComposer": {
       "title": "Nuevo correo",

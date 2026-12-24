@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "%{name} anrufen",
-      "empty": "Kein Kontakt hat eine Durchwahl oder eine Telefonnummer."
+      "empty": "Kein Kontakt hat eine Durchwahl oder eine Telefonnummer.",
+      "signIn": "Anmelden",
+      "signInHint": "Melden Sie sich an, um Ihre Kontakte zu sehen.",
+      "popupFailed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie, ob Ihr Browser hier Pop-ups zulässt, und versuchen Sie es erneut."
     },
     "mailComposer": {
       "title": "Neue E-Mail",

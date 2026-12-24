@@ -246,7 +246,10 @@
     },
     "phoneEmbed": {
       "call": "Call %{name}",
-      "empty": "No contact has an extension or a phone number."
+      "empty": "No contact has an extension or a phone number.",
+      "signIn": "Sign in",
+      "signInHint": "Sign in to see your contacts.",
+      "popupFailed": "The sign-in failed. Check that your browser allows pop-ups here, then try again."
     },
     "mailComposer": {
       "title": "New email",

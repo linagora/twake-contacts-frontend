@@ -269,3 +269,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
 - Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
 - Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
+
+## 2026-12-23, [Architecture] Twake Phone shows the contacts it can call in a frame of Contacts
+
+- Decision: `/embed/phone`, when framed, lists only the contacts with an extension or a phone number, without the Twake bar. A click on call posts `twake-embed:call` (`@linagora/twake-embed`) to the host with the name and every number, the extension first; the host picks the number and calls. The page signs in by itself, in a hidden frame, and through a popup when the SSO needs the user.
+- Decided by: Khaled Ferjani, 2026-12
+- Why: the contacts stay in one app, and Phone needs neither their data nor an access to the address books. The message carries every number because only Phone knows whether the user can call an extension.
+- Scope: @contacts/private (`features/PhoneEmbed`), the 7 locales.
+
+## 2026-12-23, [Tech] The extension of a contact is read from the domain book only
+
+- Decision: `X-TWAKE-PHONE-EXTENSION` is read from the cards of the domain book (`dab`) and ignored on any other card. It stays in `passthroughProps`: the contact page and the form do not show it.
+- Decided by: agent (session for the Twake Phone embed), to be confirmed by Khaled Ferjani
+- Why: a card copied to a personal book keeps its extension, which may since belong to someone else in the organization.
+- Scope: @contacts/private (`features/PhoneEmbed/callNumbers.ts`).

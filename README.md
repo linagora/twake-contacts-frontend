@@ -206,7 +206,7 @@ docker run -d \
   linagora/twake-contacts-private
 ```
 
-The pages are served with a `Content-Security-Policy` whose `frame-ancestors` defaults to `'self'`. When the app is embedded by the workplace on another origin, list the allowed parents in the `FRAME_ANCESTORS` environment variable of the container, for instance `-e FRAME_ANCESTORS="'self' https://*.twake.example.com"`.
+The pages are served with a `Content-Security-Policy` whose `frame-ancestors` defaults to `'self'`. When the app is embedded by the workplace on another origin, list the allowed parents in the `FRAME_ANCESTORS` environment variable of the container, for instance `-e FRAME_ANCESTORS="'self' https://*.twake.example.com"`. Twake Phone frames `/embed/phone`: list its origin, and the ones of the pages that frame Twake Phone, since the browser checks them all. Keep `'self'`, which the sign-in of that page needs.
 
 ---
 

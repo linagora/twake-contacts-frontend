@@ -207,6 +207,26 @@ in memory only (see [ADR 0002](adr/0002-tokens-in-memory-only.md) and
 [`useInitializeApp.ts`](../common/src/features/User/useInitializeApp.ts)): they
 survive navigation without reload, and a reload signs in again through the SSO.
 
+## The contacts shown in Twake Phone
+
+Twake Phone frames `/embed/phone`
+([`PhoneEmbedPage.tsx`](../apps/private/src/features/PhoneEmbed/PhoneEmbedPage.tsx)):
+the contacts with an extension or a phone number, without the Twake bar, the
+routes nor the socket. Opened outside of a frame, the address is the one of the
+whole app.
+
+- The server cannot list these contacts only: the page reads the "My contacts"
+  listing and keeps what can be called, page after page until it fills the list.
+  A search does the same among its 300 first matches.
+- The extension is the `X-TWAKE-PHONE-EXTENSION` property of a card of the
+  domain book, read from `passthroughProps`.
+- The SSO refuses to be framed: the page signs in through a hidden frame, and
+  through a popup when the SSO needs the user. `FRAME_ANCESTORS` then holds
+  `'self'` (the hidden frame) and the origin of Phone.
+- A click on call posts `twake-embed:call`
+  ([`@linagora/twake-embed`](https://www.npmjs.com/package/@linagora/twake-embed))
+  to the host, with the name and the numbers. Phone chooses the number and calls.
+
 ## Runtime configuration
 
 The image reads its configuration at runtime from `.env.js`, `appList.js` and
