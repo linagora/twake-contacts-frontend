@@ -662,20 +662,35 @@ function isSearchable(ref: AddressBookRef): boolean {
   return SEARCHABLE_ID.test(ref.userId) && SEARCHABLE_ID.test(ref.addressBookId)
 }
 
+/** The first matches of `searchContactsPage`. */
+export async function searchContacts(
+  addressBooks: AddressBook[],
+  search: SearchQuery,
+  signal?: AbortSignal
+): Promise<ContactEntry[]> {
+  return (await searchContactsPage(addressBooks, search, signal)).entries
+}
+
+export interface ContactSearchPage {
+  entries: ContactEntry[]
+  hasMore: boolean
+}
+
 /**
  * Searches `search` in the given books. A book whose id the search service
  * refuses (a space, a quote...) is left out, so that it does not fail the
  * search of the other books. Resolves to at most `SEARCH_LIMIT` entries, the
- * matches that follow the `offset` first ones.
+ * matches that follow the `offset` first ones. A page can hold fewer entries
+ * and still have more after it: the cards that cannot be read are left out.
  */
-export async function searchContacts(
+export async function searchContactsPage(
   addressBooks: AddressBook[],
   search: SearchQuery,
   signal?: AbortSignal,
   offset = 0
-): Promise<ContactEntry[]> {
+): Promise<ContactSearchPage> {
   const searchableBooks = addressBooks.map(toSearchRef).filter(isSearchable)
-  if (searchableBooks.length === 0) return []
+  if (searchableBooks.length === 0) return { entries: [], hasMore: false }
 
   const requestBody: MultiAddressBookSearchRequest = {
     query: search,
@@ -693,10 +708,11 @@ export async function searchContacts(
   const data: DavContactsResponse = await response.json()
 
   const items = data._embedded?.['dav:item'] ?? []
-  return items.flatMap(item => {
+  const entries = items.flatMap(item => {
     const addressBookId = toStoreAddressBookId(item?._links?.self?.href)
     return addressBookId ? readContactEntry(item, addressBookId) : []
   })
+  return { entries, hasMore: items.length >= SEARCH_LIMIT }
 }
 
 export async function createAddressBook(

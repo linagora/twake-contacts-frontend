@@ -6,13 +6,11 @@ import { AddressBook, ContactEntry } from '../contactsTypes'
 /**
  * Searches `search` across every address book of the store. Resolves to no
  * entry for a blank search or when no book is loaded. Result entries carry the
- * store's book id. `signal` aborts the request, `offset` skips the first
- * matches.
+ * store's book id. `signal` aborts the request.
  */
 export function useContactSearch(): (
   search: string,
-  signal?: AbortSignal,
-  offset?: number
+  signal?: AbortSignal
 ) => Promise<ContactEntry[]> {
   const addressBooksRecord = useAppSelector(
     state => state.contacts.addressBooks
@@ -23,13 +21,9 @@ export function useContactSearch(): (
   )
 
   return useCallback(
-    async (
-      search: string,
-      signal?: AbortSignal,
-      offset = 0
-    ): Promise<ContactEntry[]> => {
+    async (search: string, signal?: AbortSignal): Promise<ContactEntry[]> => {
       if (addressBooks.length === 0 || !search.trim()) return []
-      return searchContacts(addressBooks, search, signal, offset)
+      return searchContacts(addressBooks, search, signal)
     },
     [addressBooks]
   )

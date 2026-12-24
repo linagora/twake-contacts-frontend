@@ -129,8 +129,7 @@ describe('ContactSearchBar', () => {
           expect.objectContaining({ userId: 'd1', id: 'dab' })
         ],
         'alice',
-        expect.any(AbortSignal),
-        0
+        expect.any(AbortSignal)
       )
     })
   })

@@ -1,6 +1,6 @@
 import { useAppSelector } from '@common/app/hooks'
 import { SEARCH_LIMIT } from '@common/features/Contacts/constants'
-import { useContactSearch } from '@common/features/Contacts/hooks/useContactSearch'
+import { useContactPageSearch } from '@common/features/Contacts/hooks/useContactPageSearch'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { toCallable, type CallableContact } from './useCallableContacts'
 
@@ -9,19 +9,23 @@ const WANTED_RESULTS = 30
 // The server reads every match before the offset again
 const MAX_PAGES = 10
 
-type Search = ReturnType<typeof useContactSearch>
+type SearchPage = ReturnType<typeof useContactPageSearch>
 
 /** The server finds every contact: pages are read until enough can be called. */
 async function searchCallable(
-  searchContacts: Search,
+  searchPage: SearchPage,
   search: string,
   signal: AbortSignal
 ): Promise<CallableContact[]> {
   const results: CallableContact[] = []
   for (let page = 0; page < MAX_PAGES; page++) {
-    const entries = await searchContacts(search, signal, page * SEARCH_LIMIT)
+    const { entries, hasMore } = await searchPage(
+      search,
+      signal,
+      page * SEARCH_LIMIT
+    )
     results.push(...toCallable(entries))
-    if (results.length >= WANTED_RESULTS || entries.length < SEARCH_LIMIT) break
+    if (results.length >= WANTED_RESULTS || !hasMore) break
   }
   return results
 }
@@ -56,9 +60,9 @@ function toCallableSearch(
 export function useCallableSearch(query: string): CallableSearch {
   // Each page of contacts loaded meanwhile gives another function: the search
   // must not start again for it
-  const searchContacts = useContactSearch()
+  const searchPage = useContactPageSearch()
   const startSearch = useEffectEvent((search: string, signal: AbortSignal) =>
-    searchCallable(searchContacts, search, signal)
+    searchCallable(searchPage, search, signal)
   )
   const booksLoading = useAppSelector(state => state.contacts.loading)
   const [answer, setAnswer] = useState<Answer | null>(null)
