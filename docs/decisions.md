@@ -291,3 +291,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: Phone shows who calls without storing the contacts of anyone. A wrong name is worse than none, and the names of a user's contacts go only to a page the deployment lists.
 - Known limits: a number written without a country is read as a French one. A contact added or changed after the first question is taken into account when the page is loaded again.
 - Scope: @contacts/private (`features/PhoneEmbed/namesByNumber.ts`), @contacts/common (`PHONE_ORIGIN`, `useContactPageReader.ts`).
+
+## 2026-12-24, [UI] The page shown in Twake Phone has no background of its own
+
+- Decision: `/embed/phone`, when framed, is transparent in the light and contrast themes. The dark theme keeps its background.
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: the grey of Contacts made a box inside the white panel of Phone. Phone is light only, and the light text of the dark theme cannot be read on it.
+- Scope: @contacts/private (`features/PhoneEmbed/PhoneEmbedBackground.tsx`).
