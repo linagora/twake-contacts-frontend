@@ -220,6 +220,8 @@ whole app.
   A search does the same among its 300 first matches.
 - The extension is the `X-TWAKE-PHONE-EXTENSION` property of a card of the
   domain book, read from `passthroughProps`.
+- The picture is the `PHOTO` of a card of the domain book, when it is an
+  `https` address. The browser loads it, and the initials show when it cannot.
 - The SSO refuses to be framed: the page signs in through a hidden frame, and
   through a popup when the SSO needs the user. `FRAME_ANCESTORS` then holds
   `'self'` (the hidden frame) and the origin of Phone.

@@ -17,6 +17,7 @@ import { useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { ContactAvatar } from '../Contacts/ContactAvatar'
 import { ContactsLoadErrorState } from '../Contacts/ContactsLoadErrorState'
+import { pictureUrlOf } from './pictureUrl'
 import {
   useCallableContacts,
   type CallableContact
@@ -30,7 +31,8 @@ const LOAD_MORE_MARGIN_PX = 400
 const CallableContactRow: React.FC<{
   entry: CallableContact
   onCall: OnCall
-}> = ({ entry: { contact, numbers }, onCall }) => {
+}> = ({ entry, onCall }) => {
+  const { contact, numbers } = entry
   const { t } = useI18n()
   const label = t('contacts.phoneEmbed.call', { name: contact.displayName })
 
@@ -48,7 +50,11 @@ const CallableContactRow: React.FC<{
       }
     >
       <ListItemIcon>
-        <ContactAvatar size="s" displayName={contact.displayName} />
+        <ContactAvatar
+          size="s"
+          displayName={contact.displayName}
+          src={pictureUrlOf(entry)}
+        />
       </ListItemIcon>
       <ListItemText
         primary={contact.displayName}

@@ -76,6 +76,49 @@ describe('CallableContactList', () => {
     expect(screen.queryByText('Bob')).not.toBeInTheDocument()
   })
 
+  it('shows the picture of a member, and the initials of the others', async () => {
+    const picture = 'https://alice.example.com/public/avatar?fallback=404'
+    vi.mocked(fetchContactsPage).mockResolvedValue({
+      entries: [
+        entry('Alice', {
+          phones: alice.contact.phones,
+          passthroughProps: [['photo', {}, 'uri', picture]]
+        }),
+        carol
+      ],
+      next: null
+    })
+    renderList()
+    await screen.findByText('Alice')
+    const pictures = screen.getAllByRole('presentation')
+    expect(pictures.map(img => img.getAttribute('src'))).toEqual([picture])
+    expect(screen.getByText('C')).toBeInTheDocument()
+  })
+
+  it('shows the initials when the picture cannot be loaded', async () => {
+    class BrokenImage {
+      onerror?: () => void
+      set src(_: string) {
+        queueMicrotask(() => this.onerror?.())
+      }
+    }
+    vi.stubGlobal('Image', BrokenImage)
+    vi.mocked(fetchContactsPage).mockResolvedValue({
+      entries: [
+        entry('Alice', {
+          phones: alice.contact.phones,
+          passthroughProps: [
+            ['photo', {}, 'uri', 'https://alice.example.com/public/avatar']
+          ]
+        })
+      ],
+      next: null
+    })
+    renderList()
+    expect(await screen.findByText('A')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
   it('reads the next pages while too few contacts can be called', async () => {
     vi.mocked(fetchContactsPage)
       .mockResolvedValueOnce({ entries: [bob], next: 'cursor' })
