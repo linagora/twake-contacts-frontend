@@ -43,6 +43,11 @@ const absoluteUrl: Parser<string> = raw => {
     : undefined
 }
 
+const httpOrigin: Parser<string> = raw => {
+  const url = absoluteUrl(raw)
+  return url === undefined ? undefined : new URL(url).origin
+}
+
 const oneOf =
   <T extends string>(...values: readonly T[]): Parser<T> =>
   raw =>
@@ -162,6 +167,10 @@ export const CONFIG_SCHEMA = {
   CALENDAR_SPA_URL: optional(
     nonEmptyString,
     'Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used for the new-tab fallback and links to created events'
+  ),
+  PHONE_ORIGIN: optional(
+    httpOrigin,
+    'Origin of Twake Phone. `/embed/phone` then talks to this origin only, and gives it the name of the contact who has the number of a call. No name is given when omitted'
   ),
   WORKPLACE_FQDN_FALLBACK: optional(
     nonEmptyString,

@@ -305,6 +305,7 @@ describe('normalizeContact', () => {
     expect(contact).toEqual({
       id: 'contact-1',
       displayName: 'contact-1',
+      unnamed: true,
       emails: [],
       etag: collectedItem.etag
     })

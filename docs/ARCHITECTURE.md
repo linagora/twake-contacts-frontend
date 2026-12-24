@@ -226,6 +226,11 @@ whole app.
 - A click on call posts `twake-embed:call`
   ([`@linagora/twake-embed`](https://www.npmjs.com/package/@linagora/twake-embed))
   to the host, with the name and the numbers. Phone chooses the number and calls.
+- Phone asks who has the number of a call with `twake-embed:lookup`. The first
+  question reads every contact, 50 per request, and the page keeps the names in
+  memory until it closes. It answers a name when one contact only has the number
+  (copies of the same name count as one), and only to the origin set in
+  `PHONE_ORIGIN`.
 
 ## Runtime configuration
 

@@ -241,6 +241,7 @@ with `npm run config:doc` (a test fails when it drifts).
 | `MAIL_SPA_URL` | optional | Mail app URL template (`{localpart}`, `{workplaceFqdn}`), target of the "Send email" actions. Hidden when omitted |
 | `CHAT_SPA_URL` | optional | Chat app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`, `{target}`), target of the "Open chat" actions. Hidden when omitted |
 | `CALENDAR_SPA_URL` | optional | Calendar app URL template (`{localpart}`, `{workplaceFqdn}`, `{workplaceFqdn.localpart}`, `{workplaceFqdn.domain}`), used for the new-tab fallback and links to created events |
+| `PHONE_ORIGIN` | optional | Origin of Twake Phone. `/embed/phone` then talks to this origin only, and gives it the name of the contact who has the number of a call. No name is given when omitted |
 | `WORKPLACE_FQDN_FALLBACK` | optional | Workplace FQDN template (`{localpart}`) used when the OIDC provider does not expose `workplaceFqdn` |
 | `SUPPORT_URL` | optional | Help link of the Twake Bar when the workplace session is unavailable |
 | `appList` | `[]` | Fallback applications of the Twake Bar (`{ name, link, icon }[]`), defined in `appList.js` |

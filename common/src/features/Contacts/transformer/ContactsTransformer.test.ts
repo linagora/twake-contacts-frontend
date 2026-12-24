@@ -117,6 +117,8 @@ describe('normalizeContact', () => {
 
     expect(nameless('/addressbooks/bob/book1/x.VCF').displayName).toBe('x.VCF')
     expect(nameless('/addressbooks/bob/book1/u1.vcf').displayName).toBe('u1')
+    expect(nameless('/addressbooks/bob/book1/x.VCF').unnamed).toBe(true)
+    expect(contactAt('/addressbooks/bob/book1/Jo.vcf').unnamed).toBeUndefined()
   })
 
   it('keeps an encoded ".vcf" inside the file name', () => {

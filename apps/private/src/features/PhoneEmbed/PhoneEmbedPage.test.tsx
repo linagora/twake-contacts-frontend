@@ -16,15 +16,50 @@ import {
   signInSilently,
   signInWithPopup
 } from '@linagora/twake-oidc'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  type RenderResult
+} from '@testing-library/react'
 import { Provider } from 'react-redux'
 import I18n from 'twake-i18n'
 import { PhoneEmbedPage } from './PhoneEmbedPage'
 
-const requestCall = vi.hoisted(() => vi.fn())
-vi.mock('@linagora/twake-embed', () => ({
-  connectToTwakeSpace: () => ({ requestCall, disconnect: vi.fn() })
-}))
+const { requestCall, stopLookup, onLookup, connectToTwakeSpace, settings } =
+  vi.hoisted(() => {
+    const requestCall = vi.fn()
+    const stopLookup = vi.fn()
+    const onLookup = vi.fn(
+      (_find: (number: string) => Promise<string | null>) => stopLookup
+    )
+    return {
+      requestCall,
+      stopLookup,
+      onLookup,
+      connectToTwakeSpace: vi.fn((_options: unknown) => ({
+        requestCall,
+        onLookup,
+        disconnect: vi.fn()
+      })),
+      settings: { PHONE_ORIGIN: undefined as string | undefined }
+    }
+  })
+vi.mock('@linagora/twake-embed', () => ({ connectToTwakeSpace }))
+vi.mock('@common/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@common/config')>()
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      get PHONE_ORIGIN(): string | undefined {
+        return settings.PHONE_ORIGIN
+      }
+    }
+  }
+})
 vi.mock('@linagora/twake-oidc', async importOriginal => ({
   ...(await importOriginal<typeof import('@linagora/twake-oidc')>()),
   signInSilently: vi.fn(),
@@ -38,9 +73,17 @@ const session = {
   userinfo: { sub: 'me' }
 } as unknown as Awaited<ReturnType<typeof signInSilently>>
 
-const entry = (id: string, fields: Partial<Contact> = {}): ContactEntry => ({
+const entry = (
+  displayName: string,
+  fields: Partial<Contact> = {}
+): ContactEntry => ({
   addressBookId: 'dab',
-  contact: { id, displayName: id, emails: [], ...fields }
+  contact: {
+    id: `card-of-${displayName}`,
+    displayName,
+    emails: [],
+    ...fields
+  }
 })
 const alice = entry('Alice', {
   phones: [{ type: 'work', value: '+33123456789' }],
@@ -48,7 +91,7 @@ const alice = entry('Alice', {
 })
 const carol = entry('Carol', { phones: [{ type: null, value: '+33611' }] })
 
-const renderPage = (): void => {
+const renderPage = (): RenderResult =>
   render(
     <Provider store={setupStore()}>
       <TwakeMuiThemeProvider>
@@ -58,7 +101,6 @@ const renderPage = (): void => {
       </TwakeMuiThemeProvider>
     </Provider>
   )
-}
 
 describe('PhoneEmbedPage', () => {
   beforeEach(() => {
@@ -83,6 +125,59 @@ describe('PhoneEmbedPage', () => {
       entries: [alice],
       next: null
     })
+    settings.PHONE_ORIGIN = undefined
+    onLookup.mockClear()
+    stopLookup.mockClear()
+    connectToTwakeSpace.mockClear()
+  })
+
+  it('names the contact who has the number Twake Phone asks about', async () => {
+    settings.PHONE_ORIGIN = 'https://phone.example.com'
+    renderPage()
+    await waitFor(() => expect(onLookup).toHaveBeenCalled())
+    expect(connectToTwakeSpace).toHaveBeenCalledWith(
+      expect.objectContaining({ hostOrigins: ['https://phone.example.com'] })
+    )
+    const find = onLookup.mock.lastCall?.[0]
+    expect(await find?.('0123456789')).toBe('Alice')
+    expect(await find?.('+33612345678')).toBeNull()
+  })
+
+  it('shortens a name too long for the answer', async () => {
+    settings.PHONE_ORIGIN = 'https://phone.example.com'
+    vi.mocked(fetchContactsPage).mockResolvedValue({
+      entries: [entry('x'.repeat(300), { phones: alice.contact.phones })],
+      next: null
+    })
+    renderPage()
+    await waitFor(() => expect(onLookup).toHaveBeenCalled())
+    expect(await onLookup.mock.lastCall?.[0]('+33123456789')).toBe(
+      'x'.repeat(256)
+    )
+  })
+
+  it('gives twake-embed no origin when the one of Phone is not set', async () => {
+    renderPage()
+    await screen.findByText('Alice')
+    expect(connectToTwakeSpace).toHaveBeenCalledWith(
+      expect.objectContaining({ hostOrigins: undefined })
+    )
+  })
+
+  it('answers no question before the sign-in', async () => {
+    settings.PHONE_ORIGIN = 'https://phone.example.com'
+    vi.mocked(signInSilently).mockRejectedValue(new LoginRequiredError('/'))
+    renderPage()
+    await screen.findByRole('button', { name: 'Sign in' })
+    expect(onLookup).not.toHaveBeenCalled()
+  })
+
+  it('stops answering when the page goes', async () => {
+    settings.PHONE_ORIGIN = 'https://phone.example.com'
+    const { unmount } = renderPage()
+    await waitFor(() => expect(onLookup).toHaveBeenCalled())
+    unmount()
+    expect(stopLookup).toHaveBeenCalledTimes(onLookup.mock.calls.length)
   })
 
   it('sends the name and the numbers to the host on a click on call', async () => {

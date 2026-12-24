@@ -675,11 +675,10 @@ function nameText(card: JCalCard, name: ContactName | null): string {
 
 /**
  * RFC 6350 requires FN, but a card written elsewhere may lack it or leave it
- * blank: name it from what it holds, its file name being the last resort.
+ * blank: name it from what it holds.
  */
 function buildDisplayName(
   card: JCalCard,
-  fileName: string,
   parsed: {
     fn: JCalProperty | undefined
     name: ContactName | null
@@ -687,7 +686,7 @@ function buildDisplayName(
     nicknames: string[]
     emails: ContactEmail[]
   }
-): string {
+): string | undefined {
   const candidates = [
     parsed.fn && getStringValue(parsed.fn),
     nameText(card, parsed.name),
@@ -695,7 +694,7 @@ function buildDisplayName(
     ...parsed.nicknames,
     parsed.emails[0]?.value
   ]
-  return candidates.map(text => text?.trim()).find(Boolean) ?? fileName
+  return candidates.map(text => text?.trim()).find(Boolean)
 }
 
 // properties read into the contact and written back by denormalizeContact:
@@ -742,15 +741,20 @@ export function normalizeContact(item: DavContactItem): Contact {
   const org = shown.org ? parseOrgProperty(shown.org) : null
   const nicknames = shown.nickname ? getStringValues(shown.nickname) : []
 
+  const displayName = buildDisplayName(card, {
+    fn: shown.fn,
+    name,
+    org,
+    nicknames,
+    emails
+  })
+
   const contact: Contact = {
     id,
-    displayName: buildDisplayName(
-      card,
-      stripExtension(fileName, CARD_EXTENSION),
-      { fn: shown.fn, name, org, nicknames, emails }
-    ),
+    displayName: displayName ?? stripExtension(fileName, CARD_EXTENSION),
     emails
   }
+  if (!displayName) contact.unnamed = true
 
   const uidProperty = getCardProperties(card, 'uid')[0]
   if (uidProperty) contact.uidProperty = uidProperty
