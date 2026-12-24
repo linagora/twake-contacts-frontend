@@ -1,15 +1,21 @@
 import { useAppSelector } from '@common/app/hooks'
-import { Contact } from '@common/features/Contacts/contactsTypes'
+import { config } from '@common/config'
+import { Contact, ContactEntry } from '@common/features/Contacts/contactsTypes'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { openChat } from '@common/utils/chatSpaUrl'
-import { CalendarToday, Discuss, EmailOpen, Icon } from '@linagora/twake-icons'
+import {
+  CalendarToday,
+  Discuss,
+  EmailOpen,
+  Icon,
+  Telephone
+} from '@linagora/twake-icons'
 import { Button, Stack, Tooltip, useBreakpoints } from '@linagora/twake-mui'
 import { useI18n } from 'twake-i18n'
+import { dialUrlOf } from '../PhoneEmbed/dialUrl'
 import { useCreateCalendarEvent } from './CalendarEventIntent'
 
-export interface ContactQuickActionsProps {
-  contact: Contact
-}
+export type ContactQuickActionsProps = ContactEntry
 
 interface QuickActionButtonProps {
   icon: React.ComponentType
@@ -57,7 +63,8 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
 }
 
 export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
-  contact
+  contact,
+  addressBookId
 }) => {
   const { t } = useI18n()
   const createCalendarEvent = useCreateCalendarEvent()
@@ -69,6 +76,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
 
   const firstEmail = getFirstEmail(contact)
   const chatTarget = getChatTarget(contact)
+  const dialUrl = dialUrlOf({ addressBookId, contact })
 
   const actions = [
     {
@@ -89,6 +97,19 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
       },
       disabled: !chatTarget
     },
+    ...(config.PHONE_ORIGIN
+      ? [
+          {
+            icon: Telephone,
+            label: t('contacts.menu.call'),
+            testId: 'contact-call-button',
+            onClick: (): void => {
+              window.open(dialUrl, '_blank', 'noopener,noreferrer')
+            },
+            disabled: !dialUrl
+          }
+        ]
+      : []),
     {
       icon: CalendarToday,
       label: t('contacts.menu.createEvent'),

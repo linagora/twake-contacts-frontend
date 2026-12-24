@@ -27,7 +27,8 @@ const URL_SETTINGS: ConfigName[] = [
   'SSO_BASE_URL',
   'SSO_REDIRECT_URI',
   'SIDE_SERVICE_BASE_URL',
-  'SSO_POST_LOGOUT_REDIRECT'
+  'SSO_POST_LOGOUT_REDIRECT',
+  'PHONE_ORIGIN'
 ]
 
 const without = (name: string): Record<string, unknown> =>
@@ -103,6 +104,7 @@ describe('loadConfig', () => {
     'MAIL_SPA_URL',
     'CHAT_SPA_URL',
     'CALENDAR_SPA_URL',
+    'PHONE_ORIGIN',
     'WORKPLACE_FQDN_FALLBACK',
     'SUPPORT_URL',
     'SENTRY_DSN',
@@ -113,6 +115,15 @@ describe('loadConfig', () => {
 
     expect(errors).toEqual([])
     expect(config[name]).toBeUndefined()
+  })
+
+  it('keeps the origin only of the address of Twake Phone', () => {
+    expect(
+      loadConfig({
+        ...VALID_SOURCE,
+        PHONE_ORIGIN: 'https://Phone.example.com/'
+      }).config.PHONE_ORIGIN
+    ).toBe('https://phone.example.com')
   })
 
   it('keeps the URL templates of the other apps as they are', () => {

@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
 - Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
 - Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
+
+## 2026-12-24, [UX] "Call" opens the keypad of Twake Phone
+
+- Decision: a "Call" action on the contact page and in the menu of a contact opens Twake Phone in a new tab with the number on its keypad (`<PHONE_ORIGIN>/?dial=<number>`). The person starts the call there. It takes the first number of the contact that Phone can dial, the extension before the phone numbers, without its layout (spaces, dots, dashes, parentheses, slashes). Without such a number it is disabled; without `PHONE_ORIGIN` it is hidden. A short public number (2 to 6 digits, such as 3949) is left out, because Phone would read it as an extension.
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: a link must not place a call by itself, and a mistaken click then costs nothing. A contact with several numbers can still be called at another one from the keypad.
+- Scope: desktop and mobile, `ContactQuickActions.tsx`, `ContactRowDropdownMenu.tsx` and `dialUrl.ts` of @contacts/private, the 7 locales.

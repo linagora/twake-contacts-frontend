@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import I18n from 'twake-i18n'
@@ -7,6 +7,22 @@ import { Contact } from '@common/features/Contacts/contactsTypes'
 import { UserState } from '@common/features/User/UserSlice'
 import en from '@common/locales/en.json'
 import { ContactRowDropdownMenu } from './ContactRowDropdownMenu'
+
+const settings = vi.hoisted(() => ({
+  PHONE_ORIGIN: undefined as string | undefined
+}))
+vi.mock('@common/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@common/config')>()
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      get PHONE_ORIGIN(): string | undefined {
+        return settings.PHONE_ORIGIN
+      }
+    }
+  }
+})
 
 const renderMenu = (contact: Contact, readOnly = false): void => {
   const store = setupStore({
@@ -18,6 +34,7 @@ const renderMenu = (contact: Contact, readOnly = false): void => {
         <I18n dictRequire={() => en} lang="en">
           <ContactRowDropdownMenu
             contact={contact}
+            addressBookId="contacts"
             anchorEl={document.body}
             onClose={vi.fn()}
             onOpenDeleteDialog={vi.fn()}
@@ -56,6 +73,54 @@ describe('ContactRowDropdownMenu', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Create event' })
     ).not.toHaveAttribute('aria-disabled')
+  })
+})
+
+describe('call', () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+  beforeEach(() => {
+    settings.PHONE_ORIGIN = 'https://phone.example.com'
+  })
+
+  afterEach(() => {
+    settings.PHONE_ORIGIN = undefined
+  })
+
+  it('opens Phone with the number of the contact', () => {
+    renderMenu({
+      id: 'c1',
+      displayName: 'Alice Roche',
+      emails: [],
+      phones: [{ type: 'work', value: '+33199000102' }]
+    })
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Call' }))
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      'https://phone.example.com/?dial=%2B33199000102',
+      '_blank',
+      'noopener,noreferrer'
+    )
+  })
+
+  it('is disabled for a contact without a number', () => {
+    renderMenu({ id: 'c1', displayName: 'Alice Roche', emails: [] })
+
+    expect(screen.getByRole('menuitem', { name: 'Call' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+  })
+
+  it('is hidden without the address of Phone', () => {
+    settings.PHONE_ORIGIN = undefined
+
+    renderMenu({ id: 'c1', displayName: 'Alice Roche', emails: [] })
+
+    expect(
+      screen.queryByRole('menuitem', { name: 'Call' })
+    ).not.toBeInTheDocument()
   })
 })
 

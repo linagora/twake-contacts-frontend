@@ -53,6 +53,10 @@ var CHAT_SPA_URL = 'https://{workplaceFqdn.localpart}-chat.{workplaceFqdn.domain
 //
 var CALENDAR_SPA_URL = 'https://calendar.example.com';
 
+// Origin of Twake Phone (optional), such as 'https://phone.example.com'.
+// The "Call" actions open it with the number of the contact.
+var PHONE_ORIGIN = '';
+
 // ============================================
 // Workplace FQDN Fallback (optional)
 // ============================================
