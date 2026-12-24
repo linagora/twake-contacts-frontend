@@ -298,3 +298,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
 - Why: the grey of Contacts made a box inside the white panel of Phone. Phone is light only, and the light text of the dark theme cannot be read on it.
 - Scope: @contacts/private (`features/PhoneEmbed/PhoneEmbedBackground.tsx`).
+
+## 2026-12-24, [UI] The contacts shown in Twake Phone have the picture of the member
+
+- Decision: a row of `/embed/phone` shows the `PHOTO` of the card when the card is in the domain book (`dab`) and the value is an `https` address. In every other case, and when the picture cannot be loaded, it shows the initials.
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: the server writes the cards of the domain book. On another card anyone can write an address, which would then learn who looks at the contact.
+- Scope: @contacts/private (`features/PhoneEmbed/pictureUrl.ts`). The other lists of the app keep the initials.

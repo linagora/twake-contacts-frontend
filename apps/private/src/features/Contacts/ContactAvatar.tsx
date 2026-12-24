@@ -33,7 +33,12 @@ export const ContactAvatar: React.FC<ContactAvatarProps> = ({
   const initials = getInitials(displayName)
 
   return (
-    <Avatar size={size} src={src} color={nameToColor(displayName) ?? 'sunrise'}>
+    <Avatar
+      size={size}
+      src={src}
+      alt=""
+      color={nameToColor(displayName) ?? 'sunrise'}
+    >
       {!initials ? (
         <Icon icon={People} size="50%" />
       ) : initialsVariant ? (
