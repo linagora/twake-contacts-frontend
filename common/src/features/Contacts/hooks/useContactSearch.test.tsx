@@ -74,24 +74,22 @@ describe('useContactSearch', () => {
     expect(mockedSearchContacts).toHaveBeenCalledWith(
       [domainBook, ownBook],
       'alice',
-      undefined,
-      0
+      undefined
     )
   })
 
-  it('passes the abort signal and the offset to the DAO', async () => {
+  it('passes the abort signal to the DAO', async () => {
     mockedSearchContacts.mockResolvedValue([])
     const ownBook = book('contacts', 'u1')
     const search = renderSearch({ contacts: ownBook })
     const { signal } = new AbortController()
 
-    await search('alice', signal, 30)
+    await search('alice', signal)
 
     expect(mockedSearchContacts).toHaveBeenCalledWith(
       [ownBook],
       'alice',
-      signal,
-      30
+      signal
     )
   })
 })
