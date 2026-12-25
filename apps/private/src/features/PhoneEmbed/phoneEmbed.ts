@@ -1,3 +1,7 @@
+import {
+  isThemeChoice,
+  setHostTheme
+} from '@common/features/Settings/SettingsSlice'
 import { setUserError } from '@common/features/User/UserSlice'
 import type { AppStore } from '@common/app/store'
 
@@ -11,6 +15,12 @@ export function isPhoneEmbed(): boolean {
     window.parent !== window &&
     window.location.pathname.replace(/\/+$/, '') === PHONE_EMBED_PATH
   )
+}
+
+/** `?theme=`: the theme Twake Phone shows around the page. */
+export function readHostTheme(store: AppStore): void {
+  const theme = new URLSearchParams(window.location.search).get('theme')
+  if (isThemeChoice(theme)) store.dispatch(setHostTheme(theme))
 }
 
 /**

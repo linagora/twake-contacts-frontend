@@ -305,3 +305,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
 - Why: the server writes the cards of the domain book. On another card anyone can write an address, which would then learn who looks at the contact.
 - Scope: @contacts/private (`features/PhoneEmbed/pictureUrl.ts`). The other lists of the app keep the initials.
+
+## 2026-12-24, [Product] The page framed in Twake Phone takes the theme of Phone when no theme is shared
+
+- Decision: `/embed/phone?theme=` gives the theme of Phone. The page uses it when the `core` user configuration holds no theme, and stores nothing. The shared theme and the contrast asked by the system come first. Refines "The theme comes from the account, the debug toggles store nothing" (2026-11-27).
+- Decided by: agent (session for the Twake Phone embed), to be confirmed by Khaled Ferjani
+- Why: a platform without a shared theme lets the person choose one in Phone, and the contacts are a part of the same screen.
+- Scope: @contacts/private (`features/PhoneEmbed`), `features/Settings` of @contacts/common.
+
+## 2026-12-25, [UI] The page shown in Twake Phone is transparent in the dark theme too
+
+- Decision: `/embed/phone`, when framed, has no background in any theme, and sets `color-scheme` to the one it shows. Replaces "The page shown in Twake Phone has no background of its own" (2026-12-24).
+- Decided by: default choice made while implementing, not yet confirmed by Khaled Ferjani
+- Why: Phone has a dark theme now, and its panel is a different dark. A browser paints a background behind a frame whose `color-scheme` differs from the one of the page around it, so the text can be read even if the two themes differ.
+- Scope: @contacts/private (`features/PhoneEmbed/PhoneEmbedBackground.tsx`).

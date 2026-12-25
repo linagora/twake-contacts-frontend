@@ -233,6 +233,8 @@ whole app.
   memory until it closes. It answers a name when one contact only has the number
   (copies of the same name count as one), and only to the origin set in
   `PHONE_ORIGIN`.
+- `?theme=` (`light`, `dark`, `auto` or `contrast`) is the theme of Phone, used
+  when the user configuration holds no shared theme.
 
 ## Runtime configuration
 

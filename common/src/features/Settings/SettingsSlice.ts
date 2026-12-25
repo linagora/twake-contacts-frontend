@@ -16,6 +16,8 @@ export interface SettingsState {
   language: string
   /** Set by the theme picker, for this page only: never stored */
   themeOverride: ThemeChoice | null
+  /** The theme of the page that frames this one: never stored */
+  hostTheme?: ThemeChoice
 }
 
 const savedLang = localStorage.getItem('lang')
@@ -39,9 +41,15 @@ const SettingsSlice = createAppSlice({
       (state, action: PayloadAction<ThemeChoice | null>) => {
         state.themeOverride = action.payload
       }
+    ),
+    setHostTheme: create.reducer(
+      (state, action: PayloadAction<ThemeChoice>) => {
+        state.hostTheme = action.payload
+      }
     )
   })
 })
 
-export const { setLanguage, setThemeOverride } = SettingsSlice.actions
+export const { setLanguage, setThemeOverride, setHostTheme } =
+  SettingsSlice.actions
 export default SettingsSlice.reducer

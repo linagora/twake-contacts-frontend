@@ -13,6 +13,7 @@ import { PhoneEmbedPage } from './features/PhoneEmbed/PhoneEmbedPage'
 import {
   isPhoneEmbed,
   PHONE_EMBED_PATH,
+  readHostTheme,
   renewSession
 } from './features/PhoneEmbed/phoneEmbed'
 import { config, configErrors, type Config } from '@common/config'
@@ -33,12 +34,13 @@ const startApp = (settings: Config): React.ReactNode => {
     onLoginRequired: () => renewSession(store)
   })
   if (relayCallback()) return null
+  if (isPhoneEmbed()) readHostTheme(store)
   return (
     <React.StrictMode>
       <Sentry.ErrorBoundary>
         <Provider store={store}>
           {isPhoneEmbed() ? (
-            <AppProviders retryPath={PHONE_EMBED_PATH}>
+            <AppProviders retryPath={PHONE_EMBED_PATH + window.location.search}>
               <PhoneEmbedBackground />
               <PhoneEmbedPage />
             </AppProviders>
