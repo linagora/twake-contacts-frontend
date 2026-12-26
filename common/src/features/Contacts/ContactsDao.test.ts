@@ -1863,6 +1863,34 @@ describe('fetchAddressBooks', () => {
     expect(books.map(book => book.id)).toEqual(['contacts'])
   })
 
+  it.each([['.'], ['%2E'], ['..'], ['%2E%2E']])(
+    'drops a book named %s, which no request can address',
+    async name => {
+      vi.mocked(api.get).mockReset()
+      vi.mocked(api.get).mockReturnValue({
+        json: () =>
+          Promise.resolve({
+            _embedded: {
+              'dav:addressbook': [
+                {
+                  _links: { self: { href: `/addressbooks/u1/${name}.json` } },
+                  'dav:acl': ['dav:read', 'dav:write']
+                },
+                {
+                  _links: { self: { href: '/addressbooks/u1/contacts.json' } },
+                  'dav:acl': ['dav:read']
+                }
+              ]
+            }
+          })
+      } as unknown as ReturnType<typeof api.get>)
+
+      const books = await fetchAddressBooks('u1')
+
+      expect(books.map(book => book.id)).toEqual(['contacts'])
+    }
+  )
+
   it('classifies every book for the current user', async () => {
     vi.mocked(api.get).mockReturnValue({
       json: () =>

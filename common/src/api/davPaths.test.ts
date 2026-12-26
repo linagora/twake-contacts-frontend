@@ -125,6 +125,23 @@ describe('davPaths', () => {
     }
   )
 
+  it.each([[''], ['.'], ['..']])(
+    'refuses to address a book with the id "%s", which would reach another resource',
+    bookId => {
+      const dotBook = { userId: 'user-1', bookId }
+      expect(() => bookHref(dotBook)).toThrow()
+      expect(() => bookPath(dotBook)).toThrow()
+      expect(() => bookJsonPath(dotBook)).toThrow()
+      expect(() => cardPath(dotBook, 'contacts')).toThrow()
+    }
+  )
+
+  it('still addresses a book named "..x"', () => {
+    expect(bookPath({ userId: 'user-1', bookId: '..x' })).toBe(
+      'dav/addressbooks/user-1/..x'
+    )
+  })
+
   it('still addresses a card named "..vcf"', () => {
     expect(cardPath(book, cardIdOf('..vcf'))).toBe(
       'dav/addressbooks/user-1/book-1/..vcf'
