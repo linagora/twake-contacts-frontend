@@ -3,7 +3,7 @@ import { userData as UserDataType } from '@common/features/User/userDataTypes'
 import { stripMailto, stripTel } from '@common/utils/normalizeIdentity'
 import { safeDecodeURIComponent } from '@common/utils/safeDecodeURIComponent'
 import { AddressBookAccessLevel } from '../davTypes'
-import { cardIdOf } from '@common/api/davPaths'
+import { cardIdOf, isAddressableSegment } from '@common/api/davPaths'
 import {
   Contact,
   ContactAddress,
@@ -581,8 +581,10 @@ export function decodeDavSegment(segment: string): string {
   return safeDecodeURIComponent(segment)
 }
 
+/** The decoded id of a book from its href, empty when no request can address it ("." or ".."). */
 function extractBookId(href: string | undefined): string {
-  return decodeDavSegment(extractId(href, '.json'))
+  const id = decodeDavSegment(extractId(href, '.json'))
+  return isAddressableSegment(id) ? id : ''
 }
 
 // dav:name comes as-is from the JSON payload, other clients may store a number

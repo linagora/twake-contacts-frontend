@@ -37,8 +37,29 @@ export function fromServerBookId(bookId: string): string {
 
 const proxied = (href: string): string => `${DAV_PROXY_PREFIX}${href}`
 
-/** `/addressbooks/<userId>/<bookId>` */
+/**
+ * "." and ".." are removed when a URL is resolved: a book or a card named so
+ * would be addressed as another resource (its parent, or a sibling).
+ */
+const DOT_SEGMENTS = new Set(['.', '..'])
+
+/**
+ * Whether a decoded name can be a whole segment of a DAV path: an empty name,
+ * "." or ".." would address the parent collection or one of its siblings.
+ */
+export function isAddressableSegment(name: string): boolean {
+  return name !== '' && !DOT_SEGMENTS.has(name)
+}
+
+/**
+ * `/addressbooks/<userId>/<bookId>`. Throws for a book no request can address
+ * (empty id, "." or ".."), so that no call reaches the home of the books or
+ * another book.
+ */
 export function bookHref({ userId, bookId }: DavBookRef): string {
+  if (!isAddressableSegment(bookId)) {
+    throw new Error(`No address book can be addressed by the id "${bookId}"`)
+  }
   return `/addressbooks/${encodeDavSegment(userId)}/${encodeDavSegment(bookId)}`
 }
 
@@ -57,12 +78,6 @@ const CARD_EXTENSION = '.vcf'
 const VERBATIM_FILE_NAME_MARK = '/'
 
 /**
- * "." and ".." are removed when a URL is resolved: a card named so would be
- * addressed as its book, or as the home of the books.
- */
-const DOT_SEGMENTS = new Set(['.', '..'])
-
-/**
  * The id of a card from its decoded file name: `<id>.vcf` for the cards of
  * this app and most clients, the file name itself otherwise (`x.VCF`, `abc`),
  * marked so that the card is addressed back under that very name (CardDAV
@@ -72,7 +87,7 @@ const DOT_SEGMENTS = new Set(['.', '..'])
  * has no id: no request can address it.
  */
 export function cardIdOf(fileName: string): string {
-  if (fileName === '' || DOT_SEGMENTS.has(fileName)) return ''
+  if (!isAddressableSegment(fileName)) return ''
   const stem = fileName.slice(0, -CARD_EXTENSION.length)
   return fileName.endsWith(CARD_EXTENSION) && isPlainStem(stem)
     ? stem
@@ -92,7 +107,7 @@ export function cardFileName(cardId: string): string {
   const fileName = cardId.endsWith(VERBATIM_FILE_NAME_MARK)
     ? cardId.slice(0, -VERBATIM_FILE_NAME_MARK.length)
     : `${cardId}${CARD_EXTENSION}`
-  if (fileName === '' || DOT_SEGMENTS.has(fileName)) {
+  if (!isAddressableSegment(fileName)) {
     throw new Error(`No card can be addressed by the name "${fileName}"`)
   }
   return fileName

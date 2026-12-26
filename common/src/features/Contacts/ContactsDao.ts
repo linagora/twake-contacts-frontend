@@ -112,7 +112,8 @@ async function fetchAddressBookItems(
   })
   const data: DavAddressBooksResponse = await response.json()
 
-  // an item without href can neither be opened nor written to
+  // an item without id (no href, or named "." or "..") can neither be opened
+  // nor written to
   return (data._embedded?.['dav:addressbook'] ?? []).filter(
     book => normalizeAddressBook(book).id !== ''
   )
@@ -913,7 +914,10 @@ export async function fetchSubscribableAddressBooks(
     })
     .json()
 
-  return (data._embedded?.['dav:addressbook'] ?? []).map(normalizeAddressBook)
+  // a book without id (no href, or named "." or "..") cannot be addressed
+  return (data._embedded?.['dav:addressbook'] ?? [])
+    .map(normalizeAddressBook)
+    .filter(book => book.id !== '')
 }
 
 export async function subscribeToAddressBook(

@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu (front-end developer), 2026-12-17, as in Twake Calendar
 - Why: an email to a contact is written while looking at the contacts; the modal hid them. The same composer behaves the same way in Calendar and in Contacts.
 - Scope: desktop and mobile, `MailComposerDialog.tsx`, `MailComposerProvider.tsx` and `ReplaceMailDialog.tsx` of @contacts/common, the 7 locales. Twake Calendar has the same decision.
+
+## 2026-12-26, [Architecture] A book named "." or ".." is never addressed
+
+- Decision: `bookHref` throws for a book id that is empty, "." or "..", so every book and card path built from it (`bookPath`, `bookJsonPath`, `cardHref`, `cardPath`, Destination and source hrefs) refuses it. A book whose listed href decodes to "." or ".." gets no id, like a book without href, and is left out of the books of the user and of an owner.
+- Decided by: agent (PR for [#818](https://github.com/linagora/twake-contacts-frontend/issues/818)), to be confirmed by chibenwa
+- Why: URL resolution removes dot segments: the cards of a book named "." reached the user's other books (deleting a card `contacts` deleted the default book), those of a book named ".." the home of the books. Same guard as the card name, decided on 2026-11-21.
+- Scope: common, every request that addresses a book or a card (`common/src/api/davPaths.ts`) and the book listings (`ContactsDao`).
