@@ -9,6 +9,10 @@ field of `package.json`.
 
 ## [Unreleased]
 
+### Fixed
+
+- An address book that the server lists under the id "." or ".." is no longer addressed as a path segment: its contacts were requested from, and could be deleted in, the user's other address books (a card named "contacts" deleted the default book) ([#819](https://github.com/linagora/twake-contacts-frontend/pull/819))
+
 ## [1.2.0] - 2026-12-18
 
 ### Upgrade instructions
