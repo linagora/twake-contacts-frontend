@@ -29,7 +29,7 @@ const book = (id: string, userId: string): AddressBookWithContacts =>
 
 function renderSearch(
   addressBooks: Record<string, AddressBookWithContacts>
-): (search: string, signal?: AbortSignal) => Promise<unknown> {
+): ReturnType<typeof useContactSearch> {
   const store = setupStore({
     user: { userData: { openpaasId: 'u1' } } as UserState,
     contacts: {
@@ -74,22 +74,24 @@ describe('useContactSearch', () => {
     expect(mockedSearchContacts).toHaveBeenCalledWith(
       [domainBook, ownBook],
       'alice',
-      undefined
+      undefined,
+      0
     )
   })
 
-  it('passes the abort signal to the DAO', async () => {
+  it('passes the abort signal and the offset to the DAO', async () => {
     mockedSearchContacts.mockResolvedValue([])
     const ownBook = book('contacts', 'u1')
     const search = renderSearch({ contacts: ownBook })
     const { signal } = new AbortController()
 
-    await search('alice', signal)
+    await search('alice', signal, 30)
 
     expect(mockedSearchContacts).toHaveBeenCalledWith(
       [ownBook],
       'alice',
-      signal
+      signal,
+      30
     )
   })
 })
